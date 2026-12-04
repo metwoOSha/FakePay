@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Merchant, Payment } from '../generated/prisma/client.js';
+import type { Merchant, Payment, PaymentStatus, Prisma } from '../generated/prisma/client.js';
 import { type AppConfig, appConfig } from '../config/index.js';
 import { newId } from '../common/ids.js';
+import { pageWindow, toPage } from '../common/pagination.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { recordEvent } from '../webhooks/events.js';
 import type { CreatePaymentDto } from './dto/create-payment.dto.js';
+import type { ListPaymentsQueryDto } from './dto/list-payments-query.dto.js';
 import { toPaymentJson } from './payment.presenter.js';
 
 const DEFAULT_TTL_MS = 30 * 60_000;
@@ -66,6 +68,32 @@ export class PaymentsService {
             }
             throw error;
         }
+    }
+
+    async list(merchant: Merchant, query: ListPaymentsQueryDto) {
+        const where: Prisma.PaymentWhereInput = {
+            merchantId: merchant.id,
+            status: query.status?.toUpperCase() as PaymentStatus | undefined,
+            orderReference: query.orderReference,
+        };
+
+        const [payments, total] = await Promise.all([
+            this.prismaService.payment.findMany({ where, orderBy: { createdAt: 'desc' }, ...pageWindow(query) }),
+            this.prismaService.payment.count({ where }),
+        ]);
+
+        return toPage(
+            payments.map((payment) => this.present(payment)),
+            total,
+            query
+        );
+    }
+
+    /** A payment with every card tried on it, for the dashboard */
+    async findWithAttempts(merchant: Merchant, id: string) {
+        const payment = await this.getOwn(merchant, id);
+        const attempts = await this.prismaService.paymentAttempt.findMany({ where: { paymentId: id }, orderBy: { createdAt: 'asc' } });
+        return { payment: this.present(payment), attempts };
     }
 
     async findOne(merchant: Merchant, id: string) {

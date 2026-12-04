@@ -7,6 +7,6 @@ import { PaymentsService } from './payments.service.js';
 @Module({
     controllers: [PaymentsController],
     providers: [PaymentsService, PaymentExpiryService, MerchantAuthGuard],
-    exports: [PaymentExpiryService],
+    exports: [PaymentsService, PaymentExpiryService],
 })
 export class PaymentsModule {}
