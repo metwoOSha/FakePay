@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { appConfig, databaseConfig, validateEnv } from './config/index.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
+import { WebhooksModule } from './webhooks/webhooks.module.js';
 import { HomeController } from './home.controller.js';
 
 @Module({
@@ -14,6 +15,7 @@ import { HomeController } from './home.controller.js';
         }),
         PrismaModule,
         PaymentsModule,
+        WebhooksModule,
     ],
     controllers: [HomeController],
 })
