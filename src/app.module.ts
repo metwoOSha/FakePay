@@ -6,6 +6,7 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { CheckoutModule } from './checkout/checkout.module.js';
 import { WebhooksModule } from './webhooks/webhooks.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { EventsModule } from './events/events.module.js';
 import { HomeController } from './home.controller.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { HomeController } from './home.controller.js';
         PaymentsModule,
         CheckoutModule,
         WebhooksModule,
+        EventsModule,
         AdminModule,
     ],
     controllers: [HomeController],
