@@ -1,0 +1,18 @@
+/// A shop that takes payments through FakePay, e.g. Ticketember
+model Merchant {
+    id            String   @id
+    name          String
+    /// sha256 of the secret API key; the key itself is shown once and never stored
+    apiKeyHash    String   @unique @map("api_key_hash")
+    /// First characters of the key, to tell keys apart ("sk_test_4fQ…")
+    apiKeyPrefix  String   @map("api_key_prefix")
+    webhookUrl    String?  @map("webhook_url")
+    /// Shared secret for signing webhooks; stored as is because signing needs it
+    webhookSecret String   @map("webhook_secret")
+    createdAt     DateTime @default(now()) @map("created_at")
+
+    payments      Payment[]
+    webhookEvents WebhookEvent[]
+
+    @@map("merchants")
+}

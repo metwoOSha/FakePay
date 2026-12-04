@@ -1,0 +1,56 @@
+enum PaymentStatus {
+    PENDING
+    SUCCEEDED
+    EXPIRED
+    REFUNDED
+
+    @@map("payment_status")
+}
+
+model Payment {
+    id             String        @id
+    merchantId     String        @map("merchant_id")
+    merchant       Merchant      @relation(fields: [merchantId], references: [id])
+    /// In minor units: kopecks, cents
+    amount         Int
+    currency       String        @db.VarChar(3)
+    status         PaymentStatus @default(PENDING)
+    /// The merchant's own id for what is being paid, e.g. an order id
+    orderReference String        @map("order_reference") @db.VarChar(100)
+    description    String?       @db.VarChar(200)
+    successUrl     String        @map("success_url")
+    cancelUrl      String        @map("cancel_url")
+    metadata       Json          @default("{}")
+    idempotencyKey String?       @map("idempotency_key") @db.VarChar(255)
+    /// Code of the last declined attempt, e.g. "card_declined"
+    failureCode    String?       @map("failure_code")
+    cardBrand      String?       @map("card_brand")
+    cardLast4      String?       @map("card_last4") @db.VarChar(4)
+    expiresAt      DateTime      @map("expires_at")
+    paidAt         DateTime?     @map("paid_at")
+    refundedAt     DateTime?     @map("refunded_at")
+    createdAt      DateTime      @default(now()) @map("created_at")
+    updatedAt      DateTime      @updatedAt @map("updated_at")
+
+    attempts PaymentAttempt[]
+
+    @@unique([merchantId, idempotencyKey])
+    @@index([merchantId, createdAt])
+    @@index([status, expiresAt])
+    @@map("payments")
+}
+
+/// Every card entered on the checkout page, declined or not
+model PaymentAttempt {
+    id          String   @id
+    paymentId   String   @map("payment_id")
+    payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+    succeeded   Boolean
+    failureCode String?  @map("failure_code")
+    cardBrand   String   @map("card_brand")
+    cardLast4   String   @map("card_last4") @db.VarChar(4)
+    createdAt   DateTime @default(now()) @map("created_at")
+
+    @@index([paymentId, createdAt])
+    @@map("payment_attempts")
+}
