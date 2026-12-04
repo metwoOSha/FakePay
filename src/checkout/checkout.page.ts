@@ -1,10 +1,7 @@
 import { escapeHtml as e } from '../common/html.js';
+import { money } from '../common/format.js';
 import { returnUrl, type CheckoutPayment } from './checkout.service.js';
 import { type CardErrors, type CardInput, TEST_CARDS } from './cards.js';
-
-function money(amount: number, currency: string): string {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(amount / 100);
-}
 
 function groupDigits(number: string): string {
     return number.replace(/(\d{4})(?=\d)/g, '$1 ');
