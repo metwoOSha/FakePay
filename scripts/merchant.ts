@@ -3,16 +3,18 @@
  *
  *   npm run merchant -- create --name Ticketember --webhook-url http://localhost:3001/payments/webhook
  *   npm run merchant -- set-webhook --id acct_… --url https://…/payments/webhook
+ *   npm run merchant -- rotate-key --id acct_…
  *   npm run merchant -- list
  *
- * The secret key and webhook secret are printed once, on create. Only a hash of the key is stored.
+ * The same can be done over HTTP with the admin API (see README). This script works straight
+ * on the database, for the first merchant or when the server is not running.
+ * The secret key and webhook secret are printed once. Only a hash of the key is stored.
  */
 import 'dotenv/config';
 import { parseArgs } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { newId } from '../src/common/ids.js';
-import { hashKey, keyPrefix, newSecretKey, newWebhookSecret } from '../src/merchants/api-keys.js';
+import { createMerchantRecord, rotateMerchantKey } from '../src/merchants/merchant-records.js';
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env['DATABASE_URL'] }) });
 
@@ -34,17 +36,7 @@ async function main() {
         case 'create': {
             if (!values.name) throw new Error('Pass --name');
 
-            const secretKey = newSecretKey();
-            const merchant = await prisma.merchant.create({
-                data: {
-                    id: newId('acct'),
-                    name: values.name,
-                    apiKeyHash: hashKey(secretKey),
-                    apiKeyPrefix: keyPrefix(secretKey),
-                    webhookUrl: checkUrl(values['webhook-url']),
-                    webhookSecret: newWebhookSecret(),
-                },
-            });
+            const { merchant, secretKey } = await createMerchantRecord(prisma, values.name, checkUrl(values['webhook-url']) ?? null);
 
             console.log(`Merchant created: ${merchant.name} (${merchant.id})\n`);
             console.log('Put these into the merchant app .env. They are shown only once:\n');
@@ -62,6 +54,15 @@ async function main() {
             return;
         }
 
+        case 'rotate-key': {
+            if (!values.id) throw new Error('Pass --id');
+
+            const { merchant, secretKey } = await rotateMerchantKey(prisma, values.id);
+            console.log(`New secret key for ${merchant.name}. The old one no longer works:\n`);
+            console.log(`FAKEPAY_SECRET_KEY=${secretKey}`);
+            return;
+        }
+
         case 'list': {
             const merchants = await prisma.merchant.findMany({ orderBy: { createdAt: 'asc' } });
             console.table(merchants.map((m) => ({ id: m.id, name: m.name, key: m.apiKeyPrefix, webhookUrl: m.webhookUrl ?? '-' })));
@@ -69,7 +70,9 @@ async function main() {
         }
 
         default:
-            throw new Error('Commands: create --name <name> [--webhook-url <url>] | set-webhook --id <id> --url <url> | list');
+            throw new Error(
+                'Commands: create --name <name> [--webhook-url <url>] | set-webhook --id <id> --url <url> | rotate-key --id <id> | list'
+            );
     }
 }
 

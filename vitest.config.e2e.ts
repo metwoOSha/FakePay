@@ -10,8 +10,11 @@ export default defineConfig({
         // e2e files share one database, so they run one after another
         fileParallelism: false,
         env: {
-            DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/fakepay_test',
+            // The test database from docker-compose.yml; TEST_DATABASE_URL points somewhere else
+            DATABASE_URL: process.env['TEST_DATABASE_URL'] ?? 'postgresql://postgres:postgres@localhost:5435/fakepay_test',
             PUBLIC_URL: 'http://localhost:4000',
+            ADMIN_TOKEN: 'test-admin-token-0123456789abcdef',
+            SESSION_SECRET: 'test-session-secret-0123456789abcdef0123',
         },
     },
 });

@@ -1,8 +1,7 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module.js';
-import { newId } from '../src/common/ids.js';
-import { hashKey, keyPrefix, newSecretKey, newWebhookSecret } from '../src/merchants/api-keys.js';
+import { createMerchantRecord } from '../src/merchants/merchant-records.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 /** The whole app, as main.ts sets it up, on the test database */
@@ -20,18 +19,7 @@ export async function createApp(): Promise<INestApplication> {
 
 /** A merchant with fresh keys; returns the plain secret key, as the create script prints it */
 export async function createMerchant(prisma: PrismaService, webhookUrl: string | null = null) {
-    const secretKey = newSecretKey();
-    const merchant = await prisma.merchant.create({
-        data: {
-            id: newId('acct'),
-            name: 'Test Cinema',
-            apiKeyHash: hashKey(secretKey),
-            apiKeyPrefix: keyPrefix(secretKey),
-            webhookUrl,
-            webhookSecret: newWebhookSecret(),
-        },
-    });
-    return { merchant, secretKey };
+    return createMerchantRecord(prisma, 'Test Cinema', webhookUrl);
 }
 
 /** Remove a merchant and everything it owns */

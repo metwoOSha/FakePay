@@ -1,5 +1,5 @@
 import { plainToInstance } from 'class-transformer';
-import { IsEnum, IsInt, IsNotEmpty, IsString, IsUrl, Max, Min, validateSync } from 'class-validator';
+import { IsEnum, IsInt, IsNotEmpty, IsString, IsUrl, Max, Min, MinLength, validateSync } from 'class-validator';
 
 export enum NodeEnv {
     Development = 'development',
@@ -22,6 +22,16 @@ export class EnvironmentVariables {
 
     @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
     PUBLIC_URL: string;
+
+    /** Token for the admin API (creating merchants, rotating keys). Long and random. */
+    @IsString()
+    @MinLength(24)
+    ADMIN_TOKEN: string;
+
+    /** Signs dashboard login cookies. Long and random. */
+    @IsString()
+    @MinLength(32)
+    SESSION_SECRET: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

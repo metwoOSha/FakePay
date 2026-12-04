@@ -1,0 +1,45 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AdminTokenGuard } from './admin-token.guard.js';
+import { AdminService } from './admin.service.js';
+import { CreateMerchantDto, UpdateMerchantDto } from './dto/merchant.dto.js';
+
+@ApiTags('admin')
+@ApiBearerAuth()
+@UseGuards(AdminTokenGuard)
+@Controller('admin/merchants')
+export class AdminController {
+    constructor(private readonly adminService: AdminService) {}
+
+    @Get()
+    @ApiOperation({ summary: 'All merchants' })
+    list() {
+        return this.adminService.list();
+    }
+
+    @Post()
+    @ApiOperation({ summary: 'Create a merchant. The answer has its secret key and webhook secret, shown only this once.' })
+    create(@Body() dto: CreateMerchantDto) {
+        return this.adminService.create(dto);
+    }
+
+    @Patch(':id')
+    @ApiOperation({ summary: 'Rename a merchant or change its webhook URL (null turns webhooks off)' })
+    update(@Param('id') id: string, @Body() dto: UpdateMerchantDto) {
+        return this.adminService.update(id, dto);
+    }
+
+    @Post(':id/rotate-key')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({ summary: 'Issue a new secret key. The old one stops working at once.' })
+    rotateKey(@Param('id') id: string) {
+        return this.adminService.rotateKey(id);
+    }
+
+    @Post(':id/rotate-webhook-secret')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({ summary: 'Issue a new webhook secret. Webhooks are signed with it from now on.' })
+    rotateWebhookSecret(@Param('id') id: string) {
+        return this.adminService.rotateWebhookSecret(id);
+    }
+}
