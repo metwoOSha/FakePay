@@ -4,6 +4,7 @@ import { type AppConfig, appConfig } from '../config/index.js';
 import { newId } from '../common/ids.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { recordEvent } from '../webhooks/events.js';
 import type { CreatePaymentDto } from './dto/create-payment.dto.js';
 import { toPaymentJson } from './payment.presenter.js';
 
@@ -69,6 +70,28 @@ export class PaymentsService {
 
     async findOne(merchant: Merchant, id: string) {
         return this.present(await this.getOwn(merchant, id));
+    }
+
+    /** Give the money back. Only for succeeded payments; refunding twice returns the refunded payment. */
+    async refund(merchant: Merchant, id: string) {
+        await this.getOwn(merchant, id);
+
+        const payment = await this.prismaService.$transaction(async (tx) => {
+            await tx.$queryRaw`SELECT id FROM payments WHERE id = ${id} FOR UPDATE`;
+            const current = await tx.payment.findUniqueOrThrow({ where: { id } });
+
+            if (current.status === 'REFUNDED') return current;
+
+            if (current.status !== 'SUCCEEDED') {
+                throw new ConflictException(`A ${current.status.toLowerCase()} payment can not be refunded`);
+            }
+
+            const refunded = await tx.payment.update({ where: { id }, data: { status: 'REFUNDED', refundedAt: new Date() } });
+            await recordEvent(tx, 'payment.refunded', refunded, this.config.publicUrl);
+            return refunded;
+        });
+
+        return this.present(payment);
     }
 
     private async getOwn(merchant: Merchant, id: string): Promise<Payment> {

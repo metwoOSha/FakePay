@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Merchant } from '../generated/prisma/client.js';
 import { CurrentMerchant } from '../merchants/current-merchant.decorator.js';
@@ -24,5 +24,12 @@ export class PaymentsController {
     @ApiOperation({ summary: 'One of your payments' })
     findOne(@CurrentMerchant() merchant: Merchant, @Param('id') id: string) {
         return this.paymentsService.findOne(merchant, id);
+    }
+
+    @Post(':id/refund')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({ summary: 'Refund a succeeded payment in full' })
+    refund(@CurrentMerchant() merchant: Merchant, @Param('id') id: string) {
+        return this.paymentsService.refund(merchant, id);
     }
 }
