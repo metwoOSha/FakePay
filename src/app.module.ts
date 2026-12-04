@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { appConfig, databaseConfig, validateEnv } from './config/index.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 import { HomeController } from './home.controller.js';
 
 @Module({
@@ -12,6 +13,7 @@ import { HomeController } from './home.controller.js';
             load: [appConfig, databaseConfig],
         }),
         PrismaModule,
+        PaymentsModule,
     ],
     controllers: [HomeController],
 })
