@@ -1,0 +1,18 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { appConfig, databaseConfig, validateEnv } from './config/index.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { HomeController } from './home.controller.js';
+
+@Module({
+    imports: [
+        ConfigModule.forRoot({
+            isGlobal: true,
+            validate: validateEnv,
+            load: [appConfig, databaseConfig],
+        }),
+        PrismaModule,
+    ],
+    controllers: [HomeController],
+})
+export class AppModule {}
