@@ -5,7 +5,7 @@ import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { WebhookDeliveryService } from '../src/modules/webhooks/webhook-delivery.service.js';
 import { verifySignature } from '../src/modules/webhooks/signature.js';
-import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, pay, paymentBody } from './helpers.js';
 
 describe('Project API: lists, events, account', () => {
     let app: INestApplication;
@@ -46,7 +46,7 @@ describe('Project API: lists, events, account', () => {
                 .set(auth())
                 .send({ ...paymentBody, orderReference })
                 .expect(201);
-            if (orderReference === 'A-1') await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
+            if (orderReference === 'A-1') await pay(app, body.id);
         }
     });
 

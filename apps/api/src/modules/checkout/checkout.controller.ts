@@ -1,70 +1,56 @@
-import { Body, Controller, Get, NotFoundException, Param, Post, Res } from '@nestjs/common';
+import {
+    Body,
+    ConflictException,
+    Controller,
+    Get,
+    Header,
+    HttpCode,
+    HttpStatus,
+    Param,
+    Post,
+    UnprocessableEntityException,
+    UseGuards,
+} from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import type { Response } from 'express';
-import type { CardInput } from './cards.js';
-import { checkoutPage, notFoundPage, statusPage } from './checkout.page.js';
+import { SameOriginGuard } from '../../common/guards/same-origin.guard.js';
+import { toCheckoutJson } from './checkout.presenter.js';
 import { CheckoutService } from './checkout.service.js';
+import { PayDto } from './dto/pay.dto.js';
 
-/** The hosted page buyers open from checkoutUrl. HTML, not part of the JSON API. */
+/** For the checkout page buyers open from checkoutUrl. Anyone with the payment id can pay it, like a link to a bill. */
 @ApiExcludeController()
-@Controller('checkout')
+@UseGuards(SameOriginGuard)
+@Controller('api/checkout')
 export class CheckoutController {
     constructor(private readonly checkoutService: CheckoutService) {}
 
     @Get(':id')
-    async show(@Param('id') id: string, @Res() res: Response) {
-        const payment = await this.find(id);
-        if (!payment) return this.html(res, 404, notFoundPage());
-
-        return this.html(res, 200, payment.status === 'PENDING' ? checkoutPage(payment) : statusPage(payment));
+    @Header('Cache-Control', 'no-store')
+    async show(@Param('id') id: string) {
+        return toCheckoutJson(await this.checkoutService.get(id));
     }
 
-    @Post(':id')
-    async pay(@Param('id') id: string, @Body() body: Record<string, unknown>, @Res() res: Response) {
-        const text = (value: unknown) => (typeof value === 'string' ? value : '');
-        const input: CardInput = {
-            number: text(body['number']),
-            expiry: text(body['expiry']),
-            cvc: text(body['cvc']),
-            name: text(body['name']),
-        };
-
-        let result;
-        try {
-            result = await this.checkoutService.submit(id, input);
-        } catch (error) {
-            if (error instanceof NotFoundException) return this.html(res, 404, notFoundPage());
-            throw error;
-        }
+    @Post(':id/pay')
+    @HttpCode(HttpStatus.OK)
+    @Header('Cache-Control', 'no-store')
+    async pay(@Param('id') id: string, @Body() dto: PayDto) {
+        const result = await this.checkoutService.submit(id, {
+            number: dto.number,
+            expiry: dto.expiry,
+            cvc: dto.cvc,
+            name: dto.name ?? '',
+        });
 
         switch (result.kind) {
             case 'succeeded':
-                // 303: the browser follows with a GET, so a refresh does not resend the card
-                return res.redirect(303, result.redirectUrl);
+                return { status: 'succeeded', redirectUrl: result.redirectUrl };
             case 'invalid':
-                return this.html(res, 422, checkoutPage(result.payment, { values: input, errors: result.errors }));
+                throw new UnprocessableEntityException({ message: 'Check the card details', errors: result.errors });
             case 'closed':
-                return this.html(res, 409, statusPage(result.payment));
+                throw new ConflictException({
+                    message: `This payment is ${result.payment.status.toLowerCase()}`,
+                    checkout: toCheckoutJson(result.payment),
+                });
         }
-    }
-
-    private async find(id: string) {
-        try {
-            return await this.checkoutService.get(id);
-        } catch (error) {
-            if (error instanceof NotFoundException) return null;
-            throw error;
-        }
-    }
-
-    private html(res: Response, status: number, body: string) {
-        res.status(status)
-            .set({
-                'Content-Type': 'text/html; charset=utf-8',
-                'Cache-Control': 'no-store',
-                'X-Frame-Options': 'DENY',
-                'Referrer-Policy': 'no-referrer',
-            })
-            .send(body);
     }
 }

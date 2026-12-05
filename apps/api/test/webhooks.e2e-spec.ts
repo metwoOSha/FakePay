@@ -6,7 +6,7 @@ import { MAX_ATTEMPTS } from '../src/modules/webhooks/backoff.js';
 import { verifySignature } from '../src/modules/webhooks/signature.js';
 import { WebhookDeliveryService } from '../src/modules/webhooks/webhook-delivery.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, pay, paymentBody } from './helpers.js';
 
 type Received = { headers: IncomingHttpHeaders; body: string };
 
@@ -62,7 +62,7 @@ describe('Webhooks', () => {
 
     async function paidPayment() {
         const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${key}`).send(paymentBody).expect(201);
-        await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
+        await pay(app, body.id);
         return body.id as string;
     }
 
@@ -139,7 +139,7 @@ describe('Webhooks', () => {
         const { project, secretKey } = await createProject(prisma, null);
         try {
             const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${secretKey}`).send(paymentBody).expect(201);
-            await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
+            await pay(app, body.id);
 
             await delivery.deliverDue();
 

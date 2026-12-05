@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PaymentExpiryService } from '../src/modules/payments/payment-expiry.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, goodCard, pay, paymentBody } from './helpers.js';
 
 describe('Payments API', () => {
     let app: INestApplication;
@@ -86,7 +86,7 @@ describe('Payments API', () => {
 
         await refund().expect(409);
 
-        await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
+        await pay(app, body.id);
 
         const first = await refund().expect(200);
         const second = await refund().expect(200);
@@ -106,7 +106,7 @@ describe('Payments API', () => {
         expect(expired.status).toBe('expired');
         expect(await prisma.webhookEvent.count({ where: { projectId, type: 'payment.expired' } })).toBe(1);
 
-        await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(409);
+        await api().post(`/api/checkout/${body.id}/pay`).send(goodCard).expect(409);
     });
 
     it('expires an unpaid payment when the project asks, once', async () => {
@@ -126,12 +126,12 @@ describe('Payments API', () => {
             })
         ).toBe(1);
 
-        await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(409);
+        await api().post(`/api/checkout/${body.id}/pay`).send(goodCard).expect(409);
     });
 
     it('does not expire a paid payment', async () => {
         const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${key}`).send(paymentBody).expect(201);
-        await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
+        await pay(app, body.id);
 
         const { body: error } = await api().post(`/v1/payments/${body.id}/expire`).set('Authorization', `Bearer ${key}`).expect(409);
         expect(error.message).toBe('A succeeded payment can not be expired');
