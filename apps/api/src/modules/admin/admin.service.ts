@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { toUserJson } from '../auth/auth.service.js';
 import { newWebhookSecret } from '../projects/api-keys.js';
 import { createProjectRecord, rotateProjectKey, toProjectJson } from '../projects/project-records.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -11,6 +12,14 @@ export class AdminService {
     async list() {
         const projects = await this.prismaService.project.findMany({ orderBy: { createdAt: 'asc' } });
         return projects.map(toProjectJson);
+    }
+
+    async listUsers() {
+        const users = await this.prismaService.user.findMany({
+            orderBy: { createdAt: 'asc' },
+            include: { _count: { select: { projects: true } } },
+        });
+        return users.map((user) => ({ ...toUserJson(user), projects: user._count.projects }));
     }
 
     /** The secret key and webhook secret are in this answer only */
