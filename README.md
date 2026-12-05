@@ -29,12 +29,14 @@ Trust the webhook, not the redirect: the buyer can close the tab before the redi
 
 ## Run it
 
+One repository, one folder per app: `apps/api` is the NestJS server. Commands run from the root.
+
 ```bash
 docker compose up -d                 # Postgres on localhost:5435 (databases fakepay and fakepay_test)
-npm install
-cp .env.example .env                 # fill in the values below
-npx prisma migrate deploy
-npm run start:dev                    # http://localhost:4000
+npm install                          # installs every app in apps/
+cp apps/api/.env.example apps/api/.env   # fill in the values below
+npm run migrate:deploy -w @fakepay/api
+npm run dev:api                      # http://localhost:4000
 ```
 
 | Variable | What it is |
@@ -57,7 +59,7 @@ Random values: `node -e "console.log(require('crypto').randomBytes(32).toString(
 
 ```bash
 docker build -t fakepay .
-docker run -p 4000:4000 --env-file .env fakepay
+docker run -p 4000:4000 --env-file apps/api/.env fakepay
 ```
 
 The container applies new migrations on start, then runs the server. Any host with a free Postgres works,
@@ -82,7 +84,7 @@ The answer has `secretKey` (`sk_test_…`) and `webhookSecret` (`whsec_…`). **
 Or straight on the database, without the server running:
 
 ```bash
-npm run merchant -- create --name "My Shop" --webhook-url https://api.myshop.dev/payments/webhook
+npm run merchant -w @fakepay/api -- create --name "My Shop" --webhook-url https://api.myshop.dev/payments/webhook
 ```
 
 | Admin API | |
