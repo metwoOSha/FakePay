@@ -1,9 +1,9 @@
-node_modules
-dist
-coverage
+**/node_modules
+**/dist
+**/coverage
 .git
-.env
-.env.*
-!.env.example
-src/generated
-*.log
+**/.env
+**/.env.*
+!**/.env.example
+apps/api/src/generated
+**/*.log
