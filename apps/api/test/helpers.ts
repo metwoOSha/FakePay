@@ -74,3 +74,8 @@ export const paymentBody = {
 };
 
 export const goodCard = { number: '4242 4242 4242 4242', expiry: '12 / 34', cvc: '123', name: 'Dmytro D' };
+
+/** The buyer pays a payment with a good card on the checkout page */
+export async function pay(app: INestApplication, paymentId: string) {
+    await request(app.getHttpServer()).post(`/checkout/${paymentId}`).type('form').send(goodCard).expect(303);
+}
