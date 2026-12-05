@@ -83,4 +83,16 @@ describe('Admin API', () => {
         await api().patch(`/admin/projects/${body.id}`).set('Authorization', ADMIN).send({ webhookUrl: 'not a url' }).expect(400);
         await api().patch('/admin/projects/proj_nope').set('Authorization', ADMIN).send({ name: 'x' }).expect(404);
     });
+
+    it('lists users with how many projects they have', async () => {
+        await api().get('/admin/users').expect(401);
+
+        await api().post('/admin/projects').set('Authorization', ADMIN).send({ userId, name: 'Counted' }).expect(201);
+        const { body } = await api().get('/admin/users').set('Authorization', ADMIN).expect(200);
+
+        const user = body.find((item: { id: string }) => item.id === userId);
+        expect(user).toMatchObject({ object: 'user', projects: expect.any(Number) });
+        expect(user.projects).toBeGreaterThan(0);
+        expect(user).not.toHaveProperty('passwordHash');
+    });
 });
