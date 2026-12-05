@@ -1,0 +1,122 @@
+.endpoint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-success);
+}
+
+.url {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    word-break: break-all;
+}
+
+.change {
+    margin-left: auto;
+}
+
+.off {
+    border: 0;
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+
+.off .change {
+    font-weight: 600;
+}
+
+.offText {
+    color: var(--color-text);
+}
+
+.eventButton {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font-weight: 600;
+    text-align: left;
+}
+
+.eventButton:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* The selected event */
+.panel {
+    gap: var(--space-3);
+}
+
+.panelHead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+}
+
+.next {
+    color: var(--color-warning);
+}
+
+.panelGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: var(--space-4);
+}
+
+.panelCol {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.label {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+}
+
+.json,
+.answer {
+    margin: 0;
+    padding: 14px;
+    border-radius: var(--radius-control);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.json {
+    overflow-x: auto;
+    max-height: 360px;
+    background: var(--color-code-bg);
+    color: var(--color-code-text);
+}
+
+.answer {
+    background: var(--color-surface-2);
+    color: var(--color-text-secondary);
+    white-space: pre-wrap;
+}
+
+.answerOk {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.answerBad {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+}

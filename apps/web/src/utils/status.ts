@@ -26,7 +26,7 @@ export function deliveryAnswer(event: WebhookEvent) {
         const code = lastStatusCode ? `${lastStatusCode} OK` : 'OK';
         return attempts > 1 ? `${code} after ${attempts - 1} ${attempts === 2 ? 'retry' : 'retries'}` : code;
     }
-    if (attempts === 0) return 'Not sent yet';
+    if (attempts === 0) return status === 'failed' ? (lastError ?? 'Not sent') : 'Not sent yet';
 
     const what = lastError ?? (lastStatusCode ? `The server answered ${lastStatusCode}` : 'No answer');
     return status === 'failed' ? `${what}, ${tries(attempts)}` : `${what}, ${tries(attempts)} so far`;

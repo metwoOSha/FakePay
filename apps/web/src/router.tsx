@@ -11,6 +11,7 @@ import DashboardHome from '@/base/dashboard/Home/DashboardHome';
 import PaymentPage from '@/base/dashboard/Payment/PaymentPage';
 import PaymentsPage from '@/base/dashboard/Payments/PaymentsPage';
 import ProjectsPage from '@/base/dashboard/Projects/ProjectsPage';
+import WebhooksPage from '@/base/dashboard/Webhooks/WebhooksPage';
 import AccountLayout from '@/layout/AccountLayout/AccountLayout';
 import AuthLayout from '@/layout/AuthLayout/AuthLayout';
 import DashboardLayout from '@/layout/DashboardLayout/DashboardLayout';
@@ -40,6 +41,7 @@ export const router = createBrowserRouter([
                     { index: true, element: <Navigate to="payments" replace /> },
                     { path: 'payments', element: <PaymentsPage /> },
                     { path: 'payments/:paymentId', element: <PaymentPage /> },
+                    { path: 'webhooks', element: <WebhooksPage /> },
                 ],
             },
         ],
