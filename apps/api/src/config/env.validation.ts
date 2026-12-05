@@ -41,6 +41,14 @@ export class EnvironmentVariables {
     @IsInt()
     @Min(1)
     AUTH_RATE_LIMIT: number = 10;
+
+    /**
+     * How many proxies stand in front of the server. 1: only the host's (Render).
+     * 2: the site on Vercel forwards /api to Render, so there is one more.
+     */
+    @IsInt()
+    @Min(0)
+    TRUST_PROXY_HOPS: number = 1;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

@@ -8,6 +8,7 @@ export const appConfig = registerAs('app', () => ({
     publicUrl: (process.env.PUBLIC_URL ?? 'http://localhost:4000').replace(/\/+$/, ''),
     adminToken: process.env.ADMIN_TOKEN as string,
     authRateLimit: Number(process.env.AUTH_RATE_LIMIT ?? 10),
+    trustProxyHops: Number(process.env.TRUST_PROXY_HOPS ?? 1),
 }));
 
 export type AppConfig = ConfigType<typeof appConfig>;
