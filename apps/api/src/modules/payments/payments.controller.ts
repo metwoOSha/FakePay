@@ -33,6 +33,13 @@ export class PaymentsController {
         return this.paymentsService.findOne(project, id);
     }
 
+    @Post(':id/expire')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({ summary: 'Close an unpaid payment, e.g. when the buyer cancels. The checkout link stops working.' })
+    expire(@CurrentProject() project: Project, @Param('id') id: string) {
+        return this.paymentsService.expire(project, id);
+    }
+
     @Post(':id/refund')
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Refund a succeeded payment in full' })

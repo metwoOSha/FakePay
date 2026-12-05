@@ -115,6 +115,32 @@ export class PaymentsService {
         return this.present(payment);
     }
 
+    /**
+     * Close an unpaid payment, e.g. the buyer cancelled the order. The checkout link stops working.
+     * Expiring twice returns the expired payment.
+     */
+    async expire(project: Project, id: string) {
+        await this.getOwn(project, id);
+
+        const payment = await this.prismaService.$transaction(async (tx) => {
+            // Same lock as checkout: the buyer can not pay while it is being closed
+            await tx.$queryRaw`SELECT id FROM payments WHERE id = ${id} FOR UPDATE`;
+            const current = await tx.payment.findUniqueOrThrow({ where: { id } });
+
+            if (current.status === 'EXPIRED') return current;
+
+            if (current.status !== 'PENDING') {
+                throw new ConflictException(`A ${current.status.toLowerCase()} payment can not be expired`);
+            }
+
+            const expired = await tx.payment.update({ where: { id }, data: { status: 'EXPIRED', expiresAt: new Date() } });
+            await recordEvent(tx, 'payment.expired', expired, this.config.publicUrl);
+            return expired;
+        });
+
+        return this.present(payment);
+    }
+
     private async getOwn(project: Project, id: string): Promise<Payment> {
         const payment = await this.prismaService.payment.findFirst({ where: { id, projectId: project.id } });
 
