@@ -15,6 +15,8 @@ export default defineConfig({
             PUBLIC_URL: 'http://localhost:4000',
             ADMIN_TOKEN: 'test-admin-token-0123456789abcdef',
             SESSION_SECRET: 'test-session-secret-0123456789abcdef0123',
+            // Tests log in a lot from one address; auth-limits.e2e-spec.ts checks the limit on its own
+            AUTH_RATE_LIMIT: '1000',
         },
     },
 });

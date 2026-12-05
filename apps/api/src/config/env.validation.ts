@@ -41,6 +41,11 @@ export class EnvironmentVariables {
     @IsOptional()
     @IsString()
     MAIL_FROM?: string;
+
+    /** How many sign up, log in and reset attempts one address gets per minute, per endpoint */
+    @IsInt()
+    @Min(1)
+    AUTH_RATE_LIMIT: number = 10;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

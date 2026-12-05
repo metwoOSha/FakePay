@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { User } from '../../generated/prisma/client.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -16,7 +17,7 @@ import { SESSION_COOKIE, sessionCookieOptions } from './session-cookie.js';
 
 /** Accounts for the dashboard. The browser keeps the login in an HttpOnly cookie. */
 @ApiExcludeController()
-@UseGuards(SameOriginGuard)
+@UseGuards(SameOriginGuard, ThrottlerGuard)
 @Controller('api/auth')
 export class AuthController {
     constructor(
@@ -40,6 +41,7 @@ export class AuthController {
     }
 
     @Post('logout')
+    @SkipThrottle({ auth: true })
     @HttpCode(HttpStatus.NO_CONTENT)
     async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
         const token = readCookie(req.headers.cookie, SESSION_COOKIE);
@@ -63,6 +65,7 @@ export class AuthController {
     }
 
     @Get('me')
+    @SkipThrottle({ auth: true })
     @UseGuards(SessionGuard)
     me(@CurrentUser() user: User) {
         return toUserJson(user);
