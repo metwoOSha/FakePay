@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import ForgotForm from '@/base/auth/ForgotForm';
+import CheckoutPage from '@/base/checkout/CheckoutPage';
 import ForgotSent from '@/base/auth/ForgotSent';
 import LoginForm from '@/base/auth/LoginForm';
 import ResetForm from '@/base/auth/ResetForm';
@@ -20,6 +21,7 @@ import RequireAuth from '@/layout/RequireAuth/RequireAuth';
 import SiteLayout from '@/layout/SiteLayout/SiteLayout';
 
 export const router = createBrowserRouter([
+    { path: '/checkout/:paymentId', element: <CheckoutPage /> },
     {
         element: <AuthLayout />,
         children: [

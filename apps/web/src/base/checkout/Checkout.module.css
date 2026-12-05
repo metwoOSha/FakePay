@@ -1,0 +1,353 @@
+.page {
+    min-height: 100vh;
+    padding: 1px 16px;
+}
+
+.sheet {
+    max-width: 440px;
+    margin: 40px auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: 28px;
+    border-radius: var(--radius-sheet);
+    background: var(--color-surface);
+}
+
+/* Shop */
+.header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.shopMark {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.shop {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    min-width: 0;
+}
+
+.shopName {
+    font-weight: 600;
+}
+
+.order {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+}
+
+.theme {
+    margin-left: auto;
+}
+
+/* What is paid */
+.summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.description {
+    font-size: var(--text-ui);
+    color: var(--color-text-muted);
+}
+
+.amount {
+    font-weight: 700;
+    font-size: 44px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.timer {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--space-2);
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+}
+
+.timer b {
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.hurry,
+.hurry b {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+
+.hurry b {
+    background: none;
+}
+
+.demoNote {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+    margin-top: var(--space-3);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+}
+
+.demoNote svg {
+    flex: none;
+    margin-top: 1px;
+}
+
+/* The card form */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.group {
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-field);
+    transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
+}
+
+.group:focus-within {
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 4px var(--color-ring);
+}
+
+.bad,
+.bad:focus-within {
+    border-color: var(--color-danger);
+}
+
+.bad:focus-within {
+    box-shadow: 0 0 0 4px var(--color-danger-ring);
+}
+
+.cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 16px 12px;
+}
+
+.cell label {
+    font-size: var(--text-tiny);
+    color: var(--color-text-muted);
+}
+
+.cell:focus-within label {
+    color: var(--color-brand-text);
+}
+
+.cell input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--color-text);
+}
+
+.numberCell {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.cellText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.digits {
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+.brand {
+    flex: none;
+    min-width: 44px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    border-radius: var(--radius-small);
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-tiny);
+    font-weight: 700;
+    font-style: italic;
+}
+
+.split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-line);
+}
+
+.split .cell + .cell {
+    border-left: 1px solid var(--color-line);
+}
+
+.errors {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: -4px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-danger);
+    font-size: var(--text-ui);
+}
+
+.backLink {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: -4px;
+    color: var(--color-text-muted);
+    font-size: var(--text-ui);
+}
+
+/* After paying, or a link that can't be paid */
+.result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    text-align: center;
+}
+
+.resultIcon {
+    width: 76px;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.success {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.warning {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+
+.info {
+    background: var(--color-info-bg);
+    color: var(--color-info);
+}
+
+.muted {
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+}
+
+.resultTitle {
+    margin-top: var(--space-2);
+    font-size: 24px;
+}
+
+.resultTitle:focus {
+    outline: none;
+}
+
+.resultAmount {
+    font-weight: 700;
+    font-size: 28px;
+    font-variant-numeric: tabular-nums;
+}
+
+.faded {
+    color: var(--color-text-muted);
+}
+
+.resultText {
+    max-width: 340px;
+    color: var(--color-text-muted);
+}
+
+.resultAction {
+    margin-top: var(--space-4);
+}
+
+/* Loading */
+.loading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+}
+
+.footer b {
+    color: var(--color-text);
+}
+
+@media (max-width: 520px) {
+    .page {
+        padding: 0;
+    }
+
+    .sheet {
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px 16px 28px;
+        border-radius: 0;
+    }
+}
