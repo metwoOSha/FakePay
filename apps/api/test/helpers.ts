@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { newId } from '../src/common/utils/ids.js';
 import { createProjectRecord } from '../src/modules/projects/project-records.js';
@@ -25,6 +26,14 @@ export async function createUser(prisma: PrismaService, password = 'tickets-2026
     return prisma.user.create({
         data: { id: newId('usr'), email: `user-${randomUUID()}@example.com`, passwordHash: await argon2.hash(password) },
     });
+}
+
+/** A fresh user, logged in: the agent keeps the session cookie like a browser */
+export async function logIn(app: INestApplication, prisma: PrismaService) {
+    const user = await createUser(prisma);
+    const agent = request.agent(app.getHttpServer());
+    await agent.post('/api/auth/login').send({ email: user.email, password: 'tickets-2026' }).expect(200);
+    return { user, agent };
 }
 
 /** A project of a fresh user, with fresh keys; returns the plain secret key, as the create script prints it */
