@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { newWebhookSecret } from '../projects/api-keys.js';
 import { createProjectRecord, rotateProjectKey, toProjectJson } from '../projects/project-records.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { CreateProjectDto, UpdateProjectDto } from './dto/project.dto.js';
+import type { CreateProjectForUserDto, UpdateProjectDto } from './dto/project.dto.js';
 
 @Injectable()
 export class AdminService {
@@ -14,7 +14,7 @@ export class AdminService {
     }
 
     /** The secret key and webhook secret are in this answer only */
-    async create(dto: CreateProjectDto) {
+    async create(dto: CreateProjectForUserDto) {
         const user = await this.prismaService.user.findUnique({ where: { id: dto.userId } });
 
         if (!user) {

@@ -4,6 +4,7 @@ import { appConfig, databaseConfig, mailConfig, validateEnv } from './config/ind
 import { PrismaModule } from './prisma/prisma.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { ProjectsModule } from './modules/projects/projects.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
@@ -23,6 +24,7 @@ import { HomeController } from './home.controller.js';
         PrismaModule,
         MailModule,
         AuthModule,
+        ProjectsModule,
         PaymentsModule,
         CheckoutModule,
         WebhooksModule,

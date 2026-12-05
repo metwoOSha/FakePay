@@ -4,7 +4,7 @@ import { isURL } from 'class-validator';
 import type { Request, Response } from 'express';
 import type { Project } from '../../generated/prisma/client.js';
 import { type AppConfig, appConfig } from '../../config/index.js';
-import { WEBHOOK_URL_OPTIONS } from '../admin/dto/project.dto.js';
+import { WEBHOOK_URL_OPTIONS } from '../projects/dto/project.dto.js';
 import { AccountService } from '../account/account.service.js';
 import { EventsService } from '../events/events.service.js';
 import { DELIVERY_STATUSES } from '../events/dto/list-events-query.dto.js';

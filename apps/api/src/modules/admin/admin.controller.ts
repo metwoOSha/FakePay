@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGua
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AdminTokenGuard } from './admin-token.guard.js';
 import { AdminService } from './admin.service.js';
-import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto.js';
+import { CreateProjectForUserDto, UpdateProjectDto } from './dto/project.dto.js';
 
 @ApiTags('admin')
 @ApiBearerAuth()
@@ -19,7 +19,7 @@ export class AdminController {
 
     @Post()
     @ApiOperation({ summary: 'Create a project. The answer has its secret key and webhook secret, shown only this once.' })
-    create(@Body() dto: CreateProjectDto) {
+    create(@Body() dto: CreateProjectForUserDto) {
         return this.adminService.create(dto);
     }
 
