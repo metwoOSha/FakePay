@@ -1,4 +1,3 @@
-import type { PaymentAttempt } from '../../generated/prisma/client.js';
 import { escapeHtml as e } from '../../common/utils/html.js';
 import { dateTime, money } from '../../common/utils/format.js';
 import type { EventJson } from '../events/event.presenter.js';
@@ -212,21 +211,8 @@ ${showPayment ? `<td>${payment ? `<a class="mono" href="/dashboard/payments/${e(
     return `<div class="scroll"><table><thead><tr><th>Created</th><th>Event</th>${showPayment ? '<th>Order</th>' : ''}<th>Delivery</th><th class="num">Tries</th><th>Last answer</th><th><span class="muted">Action</span></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-export function paymentPage(
-    project: ProjectJson,
-    payment: PaymentJson,
-    attempts: PaymentAttempt[],
-    events: EventJson[],
-    notice?: string
-): string {
+export function paymentPage(project: ProjectJson, payment: PaymentJson, events: EventJson[], notice?: string): string {
     const back = `/dashboard/payments/${payment.id}`;
-    const attemptRows = attempts
-        .map(
-            (a) =>
-                `<tr><td class="muted">${e(dateTime(a.createdAt.toISOString()))}</td><td>${e(a.cardBrand)} ·· ${e(a.cardLast4)}</td><td>${a.succeeded ? pill('succeeded') : `${pill('failed')} <span class="mono">${e(a.failureCode ?? '')}</span>`}</td></tr>`
-        )
-        .join('');
-
     const refund =
         payment.status === 'succeeded'
             ? `<form class="inline push" method="post" action="/dashboard/payments/${e(payment.id)}/refund"><button class="ghost" type="submit">Refund ${e(money(payment.amount, payment.currency))}</button></form>`
@@ -244,7 +230,6 @@ ${notice ? `<div class="note ok" role="status">${e(notice)}</div>` : ''}
 <dl>
 <dt>Order reference</dt><dd>${e(payment.orderReference)}</dd>
 <dt>Card</dt><dd>${payment.card ? `${e(payment.card.brand)} ·· ${e(payment.card.last4)}` : '—'}</dd>
-<dt>Last decline</dt><dd>${payment.failureCode ? `<span class="mono">${e(payment.failureCode)}</span>` : '—'}</dd>
 <dt>Created</dt><dd>${e(dateTime(payment.createdAt))}</dd>
 <dt>Expires</dt><dd>${e(dateTime(payment.expiresAt))}</dd>
 <dt>Paid</dt><dd>${e(dateTime(payment.paidAt))}</dd>
@@ -253,8 +238,6 @@ ${notice ? `<div class="note ok" role="status">${e(notice)}</div>` : ''}
 <dt>Metadata</dt><dd>${Object.keys(payment.metadata as object).length ? `<pre>${e(JSON.stringify(payment.metadata, null, 2))}</pre>` : '—'}</dd>
 </dl>
 </section>
-<h2>Card attempts</h2>
-<section class="panel" aria-label="Card attempts">${attempts.length ? `<table><thead><tr><th>When</th><th>Card</th><th>Result</th></tr></thead><tbody>${attemptRows}</tbody></table>` : '<p class="empty">No cards tried yet.</p>'}</section>
 <h2>Webhooks</h2>
 <section class="panel" aria-label="Webhooks">${eventsTable(events, back, false)}</section>
 </main>`,

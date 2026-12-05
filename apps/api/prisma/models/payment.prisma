@@ -22,8 +22,6 @@ model Payment {
     cancelUrl      String        @map("cancel_url")
     metadata       Json          @default("{}")
     idempotencyKey String?       @map("idempotency_key") @db.VarChar(255)
-    /// Code of the last declined attempt, e.g. "card_declined"
-    failureCode    String?       @map("failure_code")
     cardBrand      String?       @map("card_brand")
     cardLast4      String?       @map("card_last4") @db.VarChar(4)
     expiresAt      DateTime      @map("expires_at")
@@ -32,25 +30,8 @@ model Payment {
     createdAt      DateTime      @default(now()) @map("created_at")
     updatedAt      DateTime      @updatedAt @map("updated_at")
 
-    attempts PaymentAttempt[]
-
     @@unique([projectId, idempotencyKey])
     @@index([projectId, createdAt])
     @@index([status, expiresAt])
     @@map("payments")
-}
-
-/// Every card entered on the checkout page, declined or not
-model PaymentAttempt {
-    id          String   @id
-    paymentId   String   @map("payment_id")
-    payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-    succeeded   Boolean
-    failureCode String?  @map("failure_code")
-    cardBrand   String   @map("card_brand")
-    cardLast4   String   @map("card_last4") @db.VarChar(4)
-    createdAt   DateTime @default(now()) @map("created_at")
-
-    @@index([paymentId, createdAt])
-    @@map("payment_attempts")
 }

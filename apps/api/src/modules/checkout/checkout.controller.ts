@@ -43,8 +43,6 @@ export class CheckoutController {
                 return res.redirect(303, result.redirectUrl);
             case 'invalid':
                 return this.html(res, 422, checkoutPage(result.payment, { values: input, errors: result.errors }));
-            case 'declined':
-                return this.html(res, 402, checkoutPage(result.payment, { values: input, declined: result.message }));
             case 'closed':
                 return this.html(res, 409, statusPage(result.payment));
         }

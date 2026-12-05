@@ -92,7 +92,7 @@ export class DashboardController {
         if (!project) return;
 
         try {
-            const { payment, attempts } = await this.paymentsService.findWithAttempts(project, id);
+            const payment = await this.paymentsService.findOne(project, id);
             const events = await this.eventsService.listForPayment(project, id);
             const notice =
                 done === 'refunded'
@@ -100,7 +100,7 @@ export class DashboardController {
                     : done === 'resent'
                       ? 'Webhook queued again.'
                       : undefined;
-            this.html(res, 200, paymentPage(toProjectJson(project), payment, attempts, events, notice));
+            this.html(res, 200, paymentPage(toProjectJson(project), payment, events, notice));
         } catch (error) {
             if (error instanceof NotFoundException) return res.redirect(303, '/dashboard/payments');
             throw error;

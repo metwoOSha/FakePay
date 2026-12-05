@@ -26,13 +26,13 @@ describe('Checkout page', () => {
         await app.close();
     });
 
-    it('shows the amount, the project and the test cards', async () => {
+    it('shows the amount, the project and the demo note', async () => {
         const { id } = await newPayment();
         const { text } = await api().get(`/checkout/${id}`).expect(200).expect('Content-Type', /html/);
 
         expect(text).toContain('₴450.00');
         expect(text).toContain('Pay Test Cinema');
-        expect(text).toContain('4242 4242 4242 4242');
+        expect(text).toContain('Enter any 16 digits');
     });
 
     it('answers 404 for an unknown payment', async () => {
@@ -47,25 +47,24 @@ describe('Checkout page', () => {
             .send({ number: '1234', expiry: '', cvc: '', name: '' })
             .expect(422);
 
-        expect(text).toContain('Enter a valid card number.');
-        expect(await prisma.paymentAttempt.count({ where: { paymentId: id } })).toBe(0);
+        expect(text).toContain('Card number: enter 16 digits.');
+        expect((await prisma.payment.findUniqueOrThrow({ where: { id } })).status).toBe('PENDING');
     });
 
-    it('declines a test card, tells the project, and lets the buyer try another card', async () => {
+    it('takes any 16 digits', async () => {
         const { id } = await newPayment();
 
-        const { text } = await api()
+        await api()
             .post(`/checkout/${id}`)
             .type('form')
-            .send({ ...goodCard, number: '4000 0000 0000 9995' })
-            .expect(402);
-        expect(text).toContain('insufficient funds');
+            .send({ ...goodCard, number: '1111 2222 3333 4444', name: '' })
+            .expect(303);
 
-        const payment = await prisma.payment.findUniqueOrThrow({ where: { id } });
-        expect(payment).toMatchObject({ status: 'PENDING', failureCode: 'insufficient_funds' });
-        expect(await prisma.webhookEvent.count({ where: { projectId, type: 'payment.failed' } })).toBeGreaterThan(0);
-
-        await api().post(`/checkout/${id}`).type('form').send(goodCard).expect(303);
+        expect(await prisma.payment.findUniqueOrThrow({ where: { id } })).toMatchObject({
+            status: 'SUCCEEDED',
+            cardBrand: 'card',
+            cardLast4: '4444',
+        });
     });
 
     it('takes the payment and sends the buyer back with the payment id', async () => {
@@ -75,7 +74,7 @@ describe('Checkout page', () => {
         expect(response.headers['location']).toBe(`http://localhost:3000/orders/1?paid=1&payment_id=${id}`);
 
         const payment = await prisma.payment.findUniqueOrThrow({ where: { id } });
-        expect(payment).toMatchObject({ status: 'SUCCEEDED', cardBrand: 'visa', cardLast4: '4242', failureCode: null });
+        expect(payment).toMatchObject({ status: 'SUCCEEDED', cardBrand: 'visa', cardLast4: '4242' });
         expect(payment.paidAt).not.toBeNull();
 
         const { text } = await api().get(`/checkout/${id}`).expect(200);
@@ -91,7 +90,6 @@ describe('Checkout page', () => {
         ]);
 
         expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([303, 409]);
-        expect(await prisma.paymentAttempt.count({ where: { paymentId: id } })).toBe(1);
 
         const succeededEvents = await prisma.webhookEvent.findMany({ where: { projectId, type: 'payment.succeeded' } });
         expect(succeededEvents.filter((event) => JSON.stringify(event.payload).includes(id))).toHaveLength(1);
@@ -102,11 +100,17 @@ describe('Checkout page', () => {
         const { text } = await api()
             .post(`/checkout/${id}`)
             .type('form')
-            .send({ ...goodCard, number: '4000 0000 0000 0002', cvc: '987' })
-            .expect(402);
-
+            .send({ ...goodCard, number: '4000 0000 0000 0002', expiry: '', cvc: '987' })
+            .expect(422);
         expect(text).not.toContain('987');
-        const stored = JSON.stringify(await prisma.payment.findUniqueOrThrow({ where: { id }, include: { attempts: true } }));
+
+        await api()
+            .post(`/checkout/${id}`)
+            .type('form')
+            .send({ ...goodCard, number: '4000 0000 0000 0002', cvc: '987' })
+            .expect(303);
+
+        const stored = JSON.stringify(await prisma.payment.findUniqueOrThrow({ where: { id } }));
         expect(stored).not.toContain('4000000000000002');
         expect(stored).not.toContain('987');
     });

@@ -14,7 +14,6 @@ export function toPaymentJson(payment: Payment, publicUrl: string) {
         checkoutUrl: `${publicUrl}/checkout/${payment.id}`,
         successUrl: payment.successUrl,
         cancelUrl: payment.cancelUrl,
-        failureCode: payment.failureCode,
         card: payment.cardLast4 ? { brand: payment.cardBrand, last4: payment.cardLast4 } : null,
         expiresAt: payment.expiresAt.toISOString(),
         paidAt: payment.paidAt?.toISOString() ?? null,

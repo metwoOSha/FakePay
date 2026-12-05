@@ -1,16 +1,14 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Project, Payment } from '../../generated/prisma/client.js';
 import { type AppConfig, appConfig } from '../../config/index.js';
-import { newId } from '../../common/utils/ids.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { recordEvent } from '../webhooks/events.js';
-import { type CardErrors, type CardInput, charge, checkCard } from './cards.js';
+import { type CardErrors, type CardInput, checkCard } from './cards.js';
 
 export type CheckoutPayment = Payment & { project: Project };
 
 export type SubmitResult =
     | { kind: 'invalid'; payment: CheckoutPayment; errors: CardErrors }
-    | { kind: 'declined'; payment: CheckoutPayment; message: string }
     | { kind: 'succeeded'; redirectUrl: string }
     | { kind: 'closed'; payment: CheckoutPayment };
 
@@ -71,28 +69,10 @@ export class CheckoutService {
             }
 
             const { card } = checked;
-            const outcome = charge(card);
-
-            await tx.paymentAttempt.create({
-                data: {
-                    id: newId('att'),
-                    paymentId: id,
-                    succeeded: outcome.succeeded,
-                    failureCode: outcome.succeeded ? null : outcome.code,
-                    cardBrand: card.brand,
-                    cardLast4: card.last4,
-                },
-            });
-
-            if (!outcome.succeeded) {
-                const declined = await tx.payment.update({ where: { id }, data: { failureCode: outcome.code } });
-                await recordEvent(tx, 'payment.failed', declined, this.config.publicUrl);
-                return { kind: 'declined', payment: { ...declined, project: payment.project }, message: outcome.message };
-            }
 
             const paid = await tx.payment.update({
                 where: { id },
-                data: { status: 'SUCCEEDED', paidAt: new Date(), failureCode: null, cardBrand: card.brand, cardLast4: card.last4 },
+                data: { status: 'SUCCEEDED', paidAt: new Date(), cardBrand: card.brand, cardLast4: card.last4 },
             });
             await recordEvent(tx, 'payment.succeeded', paid, this.config.publicUrl);
 

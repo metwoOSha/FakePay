@@ -89,13 +89,6 @@ export class PaymentsService {
         );
     }
 
-    /** A payment with every card tried on it, for the dashboard */
-    async findWithAttempts(project: Project, id: string) {
-        const payment = await this.getOwn(project, id);
-        const attempts = await this.prismaService.paymentAttempt.findMany({ where: { paymentId: id }, orderBy: { createdAt: 'asc' } });
-        return { payment: this.present(payment), attempts };
-    }
-
     async findOne(project: Project, id: string) {
         return this.present(await this.getOwn(project, id));
     }

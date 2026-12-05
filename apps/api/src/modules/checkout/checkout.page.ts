@@ -1,7 +1,7 @@
 import { escapeHtml as e } from '../../common/utils/html.js';
 import { money } from '../../common/utils/format.js';
 import { returnUrl, type CheckoutPayment } from './checkout.service.js';
-import { type CardErrors, type CardInput, TEST_CARDS } from './cards.js';
+import { type CardErrors, type CardInput } from './cards.js';
 
 function groupDigits(number: string): string {
     return number.replace(/(\d{4})(?=\d)/g, '$1 ');
@@ -35,21 +35,12 @@ button{width:100%;font:inherit;font-weight:600;padding:12px;border:0;border-radi
 button:hover{background:var(--accent-hover)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cancel{display:block;text-align:center;margin-top:14px;font-size:14px}
-.cards{margin-top:20px;border-top:1px solid var(--line);padding-top:16px;font-size:13px}
-.cards p{margin:0 0 8px;color:var(--muted)}
-.cards ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.cards li{display:flex;justify-content:space-between;gap:12px}
-.use{white-space:nowrap}
-.cards code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
-.use{all:unset;cursor:pointer;color:var(--accent);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.use:focus-visible{outline:2px solid var(--accent)}
 .status{grid-column:1/-1;text-align:center;padding:48px 28px}
 .status h1{font-size:22px;margin-bottom:8px}
 .status p{color:var(--muted);margin:0 0 20px}
 .status.ok h1{color:var(--ok)}
 .foot{text-align:center;font-size:13px;color:var(--muted);margin:0 0 32px}
-@media (max-width:720px){.shell{grid-template-columns:1fr}.amount{font-size:32px}.cards li{flex-direction:column;gap:0;margin-bottom:6px}}
-`;
+@media (max-width:720px){.shell{grid-template-columns:1fr}.amount{font-size:32px}`;
 
 function page(title: string, body: string, script = ''): string {
     return `<!doctype html>
@@ -97,31 +88,26 @@ const FORM_SCRIPT = `
 const n=document.getElementById('number'),x=document.getElementById('expiry'),c=document.getElementById('countdown');
 n&&n.addEventListener('input',()=>{const d=n.value.replace(/\\D/g,'').slice(0,19);n.value=d.replace(/(\\d{4})(?=\\d)/g,'$1 ')});
 x&&x.addEventListener('input',e=>{let d=x.value.replace(/\\D/g,'').slice(0,4);if(d.length>2)d=d.slice(0,2)+' / '+d.slice(2);x.value=e.inputType==='deleteContentBackward'?x.value:d});
-document.querySelectorAll('.use').forEach(b=>b.addEventListener('click',()=>{n.value=b.dataset.number;document.getElementById('expiry').value=document.getElementById('expiry').value||'12 / 34';document.getElementById('cvc').value=document.getElementById('cvc').value||'123';document.getElementById('name').focus()}));
 if(c){const end=Date.parse(c.dataset.expires);const tick=()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));c.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s===0)location.reload()};tick();setInterval(tick,1000)}
 `;
 
-export function checkoutPage(payment: CheckoutPayment, state: { values?: CardInput; errors?: CardErrors; declined?: string } = {}): string {
+export function checkoutPage(payment: CheckoutPayment, state: { values?: CardInput; errors?: CardErrors } = {}): string {
     const values = state.values ?? { number: '', expiry: '', cvc: '', name: '' };
     const errors = state.errors ?? {};
 
     const form = `<section class="panel" aria-labelledby="card-title">
 <h1 id="card-title">Pay with card</h1>
-${state.declined ? `<div class="alert" role="alert">${e(state.declined)} Try another card.</div>` : ''}
+<p class="muted">Demo payment, no real money. Enter any 16 digits, just not your real card.</p>
 <form method="post" action="/checkout/${e(payment.id)}" novalidate>
 ${field('number', 'Card number', groupDigits(values.number.replace(/\D/g, '')), errors, 'inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234"')}
 <div class="row">
 ${field('expiry', 'Expiry', values.expiry, errors, 'inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY"')}
-${field('cvc', 'CVC', '', errors, 'inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"')}
+${field('cvc', 'CVC', '', errors, 'inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="3"')}
 </div>
 ${field('name', 'Name on card', values.name, errors, 'autocomplete="cc-name" placeholder="Full name"')}
 <button type="submit">Pay ${e(money(payment.amount, payment.currency))}</button>
 </form>
 <a class="cancel" href="${e(returnUrl(payment.cancelUrl, payment.id))}">Cancel and return to ${e(payment.project.name)}</a>
-<div class="cards">
-<p>Test cards. Any future expiry and any CVC.</p>
-<ul>${TEST_CARDS.map((card) => `<li><button type="button" class="use" data-number="${groupDigits(card.number)}" aria-label="Use ${groupDigits(card.number)}: ${e(card.result)}">${groupDigits(card.number)}</button><span>${e(card.result)}</span></li>`).join('')}</ul>
-</div>
 </section>`;
 
     return page(`Pay ${payment.project.name}`, `<main class="shell">${summary(payment)}${form}</main>`, FORM_SCRIPT);

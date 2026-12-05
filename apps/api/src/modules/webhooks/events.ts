@@ -2,7 +2,7 @@ import type { Payment, Prisma } from '../../generated/prisma/client.js';
 import { newId } from '../../common/utils/ids.js';
 import { toPaymentJson } from '../payments/payment.presenter.js';
 
-export type PaymentEventType = 'payment.succeeded' | 'payment.failed' | 'payment.expired' | 'payment.refunded';
+export type PaymentEventType = 'payment.succeeded' | 'payment.expired' | 'payment.refunded';
 export type EventType = PaymentEventType | 'webhook.test';
 
 /**
