@@ -1,7 +1,7 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module.js';
-import { createMerchantRecord } from '../src/merchants/merchant-records.js';
+import { createMerchantRecord } from '../src/modules/merchants/merchant-records.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 /** The whole app, as main.ts sets it up, on the test database */

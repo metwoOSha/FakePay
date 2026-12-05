@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { PaymentExpiryService } from '../src/payments/payment-expiry.service.js';
+import { PaymentExpiryService } from '../src/modules/payments/payment-expiry.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
 

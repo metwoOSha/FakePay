@@ -3,8 +3,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { WebhookDeliveryService } from '../src/webhooks/webhook-delivery.service.js';
-import { verifySignature } from '../src/webhooks/signature.js';
+import { WebhookDeliveryService } from '../src/modules/webhooks/webhook-delivery.service.js';
+import { verifySignature } from '../src/modules/webhooks/signature.js';
 import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
 
 describe('Merchant API: lists, events, account', () => {

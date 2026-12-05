@@ -14,7 +14,7 @@ import 'dotenv/config';
 import { parseArgs } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { createMerchantRecord, rotateMerchantKey } from '../src/merchants/merchant-records.js';
+import { createMerchantRecord, rotateMerchantKey } from '../src/modules/merchants/merchant-records.js';
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env['DATABASE_URL'] }) });
 

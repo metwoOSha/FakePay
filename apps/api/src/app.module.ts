@@ -2,13 +2,13 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { appConfig, databaseConfig, validateEnv } from './config/index.js';
 import { PrismaModule } from './prisma/prisma.module.js';
-import { PaymentsModule } from './payments/payments.module.js';
-import { CheckoutModule } from './checkout/checkout.module.js';
-import { WebhooksModule } from './webhooks/webhooks.module.js';
-import { AdminModule } from './admin/admin.module.js';
-import { DashboardModule } from './dashboard/dashboard.module.js';
-import { EventsModule } from './events/events.module.js';
-import { AccountModule } from './account/account.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
+import { CheckoutModule } from './modules/checkout/checkout.module.js';
+import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { EventsModule } from './modules/events/events.module.js';
+import { AccountModule } from './modules/account/account.module.js';
 import { HomeController } from './home.controller.js';
 
 @Module({

@@ -2,9 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import request from 'supertest';
-import { MAX_ATTEMPTS } from '../src/webhooks/backoff.js';
-import { verifySignature } from '../src/webhooks/signature.js';
-import { WebhookDeliveryService } from '../src/webhooks/webhook-delivery.service.js';
+import { MAX_ATTEMPTS } from '../src/modules/webhooks/backoff.js';
+import { verifySignature } from '../src/modules/webhooks/signature.js';
+import { WebhookDeliveryService } from '../src/modules/webhooks/webhook-delivery.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
 
