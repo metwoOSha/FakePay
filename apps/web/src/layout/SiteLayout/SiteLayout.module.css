@@ -29,7 +29,7 @@
 
 .nav a:hover,
 .nav a[aria-current='page'] {
-    background: var(--color-surface-2);
+    background: var(--color-primary-soft);
     color: var(--color-text);
 }
 
@@ -52,7 +52,7 @@
     justify-content: center;
     border: 0;
     border-radius: var(--radius-pill);
-    background: var(--color-surface-2);
+    background: var(--color-primary-soft);
     color: var(--color-text);
 }
 

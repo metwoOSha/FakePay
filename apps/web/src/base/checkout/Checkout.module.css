@@ -4,6 +4,7 @@
 }
 
 .sheet {
+    box-shadow: var(--shadow-surface);
     max-width: 440px;
     margin: 40px auto;
     display: flex;

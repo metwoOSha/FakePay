@@ -1,4 +1,5 @@
 .empty {
+    box-shadow: var(--shadow-surface);
     display: flex;
     flex-direction: column;
     align-items: center;

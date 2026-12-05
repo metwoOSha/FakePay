@@ -79,7 +79,7 @@
 }
 
 .links a:hover {
-    background: var(--color-surface-2);
+    background: color-mix(in srgb, var(--color-primary-soft) 60%, transparent);
 }
 
 .links a[aria-current='page'],
@@ -118,6 +118,7 @@
 }
 
 .switch {
+    box-shadow: var(--shadow-surface);
     width: 100%;
     display: flex;
     align-items: center;

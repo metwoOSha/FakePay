@@ -1,4 +1,5 @@
 .endpoint {
+    box-shadow: var(--shadow-surface);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

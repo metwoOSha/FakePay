@@ -66,6 +66,8 @@
     --color-card-back: #2a2a31;
     --shadow-card: 0 40px 80px rgb(20 8 80 / 0.45);
     --shadow-pop: 0 30px 80px rgb(0 0 0 / 0.45);
+    /* Lifts white cards off the page in the light theme; borders do it in the dark */
+    --shadow-surface: none;
 
     /* Fonts */
     --font-body: Onest, Inter, system-ui, sans-serif;
@@ -105,28 +107,28 @@
 [data-theme='light'] {
     color-scheme: light;
 
-    --color-page: #f2f2f5;
+    --color-page: #ececf1;
     --color-surface: #ffffff;
-    --color-surface-2: #f2f2f5;
+    --color-surface-2: #f0f0f4;
     --color-panel: #0e0e12;
     --color-inverse: #121214;
     --color-on-inverse: #ffffff;
-    --color-line: #e3e3e8;
-    --color-line-soft: #ededf1;
-    --color-border: #86868f;
-    --color-skeleton: #e9e9ee;
+    --color-line: #d9d9e1;
+    --color-line-soft: #e6e6ec;
+    --color-border: #82828c;
+    --color-skeleton: #e1e1e8;
 
     --color-text: #121214;
-    --color-text-secondary: #34343a;
-    --color-text-muted: #6b6b75;
-    --color-placeholder: #6e6e78;
+    --color-text-secondary: #2c2c33;
+    --color-text-muted: #5f5f69;
+    --color-placeholder: #6b6b75;
 
     --color-brand-text: #4325d6;
     --color-primary: #121214;
-    --color-primary-soft: #e9e9ee;
+    --color-primary-soft: #e1e1e9;
 
     --color-info: #4325d6;
-    --color-info-bg: #ece8ff;
+    --color-info-bg: #e2dbff;
     --color-success: #0b7a45;
     --color-success-bg: #e5f6ec;
     --color-warning: #9a5b00;
@@ -143,7 +145,8 @@
     --color-code-line: #1e2638;
 
     --color-glow: rgb(91 61 245 / 0.16);
-    --color-card-back: #d7d4e6;
+    --color-card-back: #d2cee6;
+    --shadow-surface: 0 1px 2px rgb(18 18 30 / 0.06), 0 4px 14px rgb(18 18 30 / 0.05);
 }
 
 /* ==========================================================================

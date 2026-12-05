@@ -136,6 +136,7 @@
 }
 
 .stopIcon {
+    box-shadow: var(--shadow-surface);
     position: relative;
     z-index: 1;
     width: 56px;
@@ -161,6 +162,7 @@
 }
 
 .stopCode {
+    box-shadow: var(--shadow-surface);
     align-self: flex-start;
     padding: 6px 10px;
     border: 1px solid var(--color-line);
@@ -361,6 +363,7 @@
 }
 
 .cta {
+    box-shadow: var(--shadow-surface);
     position: relative;
     overflow: hidden;
     display: flex;
