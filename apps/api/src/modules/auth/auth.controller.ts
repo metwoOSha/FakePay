@@ -8,7 +8,9 @@ import { SessionGuard } from '../../common/guards/session.guard.js';
 import { readCookie } from '../../common/utils/cookies.js';
 import { type AppConfig, appConfig } from '../../config/index.js';
 import { AuthService, toUserJson } from './auth.service.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { SESSION_COOKIE, sessionCookieOptions } from './session-cookie.js';
 
@@ -44,6 +46,20 @@ export class AuthController {
         if (token) await this.authService.logout(token);
 
         res.clearCookie(SESSION_COOKIE, { path: '/' });
+    }
+
+    @Post('forgot-password')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async forgotPassword(@Body() dto: ForgotPasswordDto) {
+        await this.authService.forgotPassword(dto.email);
+    }
+
+    @Post('reset-password')
+    @HttpCode(HttpStatus.OK)
+    async resetPassword(@Body() dto: ResetPasswordDto, @Res({ passthrough: true }) res: Response) {
+        const { user, token } = await this.authService.resetPassword(dto);
+        res.cookie(SESSION_COOKIE, token, sessionCookieOptions(this.config.publicUrl));
+        return user;
     }
 
     @Get('me')

@@ -1,13 +1,18 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
 import type { User } from '../../generated/prisma/client.js';
 import { newId } from '../../common/utils/ids.js';
 import { isUniqueViolation } from '../../common/utils/prisma-errors.js';
+import { type AppConfig, appConfig } from '../../config/index.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { MailService } from '../mail/mail.service.js';
 import type { LoginDto } from './dto/login.dto.js';
+import type { ResetPasswordDto } from './dto/reset-password.dto.js';
 import type { SignupDto } from './dto/signup.dto.js';
 import { SESSION_TTL_MS } from './session-cookie.js';
+
+const RESET_TTL_MS = 30 * 60_000;
 
 /** What the dashboard may know about a user: never the password hash */
 export function toUserJson(user: User) {
@@ -16,7 +21,11 @@ export function toUserJson(user: User) {
 
 @Injectable()
 export class AuthService {
-    constructor(private readonly prismaService: PrismaService) {}
+    constructor(
+        private readonly prismaService: PrismaService,
+        private readonly mailService: MailService,
+        @Inject(appConfig.KEY) private readonly config: AppConfig
+    ) {}
 
     /** A new account, logged in right away */
     async signup(dto: SignupDto) {
@@ -46,6 +55,61 @@ export class AuthService {
 
     async logout(token: string) {
         await this.prismaService.session.deleteMany({ where: { tokenHash: this.hashToken(token) } });
+    }
+
+    /**
+     * Email a one-time link to set a new password. Answers the same whether the email has an account
+     * or not, so nobody can check emails here.
+     */
+    async forgotPassword(email: string) {
+        const user = await this.prismaService.user.findUnique({ where: { email } });
+        if (!user) return;
+
+        const token = randomBytes(32).toString('base64url');
+
+        await this.prismaService.passwordReset.create({
+            data: { id: newId('pwr'), tokenHash: this.hashToken(token), userId: user.id, expiresAt: new Date(Date.now() + RESET_TTL_MS) },
+        });
+
+        const link = `${this.config.publicUrl}/reset-password?token=${token}`;
+
+        await this.mailService.send({
+            to: user.email,
+            subject: 'Reset your FakePay password',
+            text: [
+                'Someone asked to reset the password of your FakePay account.',
+                '',
+                `Set a new password: ${link}`,
+                '',
+                "The link works once and for 30 minutes. If it wasn't you, ignore this email: your password stays the same.",
+            ].join('\n'),
+        });
+    }
+
+    /** Set a new password with the link from the email. Every other login ends; this browser stays logged in. */
+    async resetPassword(dto: ResetPasswordDto) {
+        const passwordHash = await argon2.hash(dto.password);
+
+        const user = await this.prismaService.$transaction(async (tx) => {
+            const reset = await tx.passwordReset.findUnique({ where: { tokenHash: this.hashToken(dto.token) }, include: { user: true } });
+
+            // usedAt in the update's where: two clicks at once, only one wins
+            const used = reset
+                ? await tx.passwordReset.updateMany({
+                      where: { id: reset.id, usedAt: null, expiresAt: { gt: new Date() } },
+                      data: { usedAt: new Date() },
+                  })
+                : { count: 0 };
+
+            if (!reset || used.count === 0) {
+                throw new BadRequestException('This reset link is invalid or has expired. Ask for a new one.');
+            }
+
+            await tx.session.deleteMany({ where: { userId: reset.userId } });
+            return tx.user.update({ where: { id: reset.userId }, data: { passwordHash } });
+        });
+
+        return { user: toUserJson(user), token: await this.createSession(user.id) };
     }
 
     /** The user behind a session cookie, or null when it is unknown or ran out */
