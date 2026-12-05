@@ -1,24 +1,25 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createApp, deleteProject, paymentBody } from './helpers.js';
+import { createApp, createUser, deleteUser, paymentBody } from './helpers.js';
 
 const ADMIN = 'Bearer test-admin-token-0123456789abcdef';
 
 describe('Admin API', () => {
     let app: INestApplication;
     let prisma: PrismaService;
-    const created: string[] = [];
+    let userId: string;
 
     const api = () => request(app.getHttpServer());
 
     beforeAll(async () => {
         app = await createApp();
         prisma = app.get(PrismaService);
+        userId = (await createUser(prisma)).id;
     });
 
     afterAll(async () => {
-        for (const id of created) await deleteProject(prisma, id);
+        await deleteUser(prisma, userId);
         await app.close();
     });
 
@@ -31,9 +32,8 @@ describe('Admin API', () => {
         const { body } = await api()
             .post('/admin/projects')
             .set('Authorization', ADMIN)
-            .send({ name: 'Another Shop', webhookUrl: 'http://localhost:5000/hooks' })
+            .send({ userId, name: 'Another Shop', webhookUrl: 'http://localhost:5000/hooks' })
             .expect(201);
-        created.push(body.id);
 
         expect(body).toMatchObject({ object: 'project', name: 'Another Shop', webhookUrl: 'http://localhost:5000/hooks' });
         expect(body.secretKey).toMatch(/^sk_test_/);
@@ -47,9 +47,16 @@ describe('Admin API', () => {
         expect(listed).not.toHaveProperty('webhookSecret');
     });
 
+    it('wants an existing owner', async () => {
+        await api().post('/admin/projects').set('Authorization', ADMIN).send({ userId: 'usr_nope', name: 'Lost Shop' }).expect(404);
+    });
+
     it('rotates the key: the old one stops working', async () => {
-        const { body } = await api().post('/admin/projects').set('Authorization', ADMIN).send({ name: 'Rotating Shop' }).expect(201);
-        created.push(body.id);
+        const { body } = await api()
+            .post('/admin/projects')
+            .set('Authorization', ADMIN)
+            .send({ userId, name: 'Rotating Shop' })
+            .expect(201);
 
         const { body: rotated } = await api().post(`/admin/projects/${body.id}/rotate-key`).set('Authorization', ADMIN).expect(200);
 
@@ -58,8 +65,7 @@ describe('Admin API', () => {
     });
 
     it('changes the webhook URL and the webhook secret', async () => {
-        const { body } = await api().post('/admin/projects').set('Authorization', ADMIN).send({ name: 'Hooked Shop' }).expect(201);
-        created.push(body.id);
+        const { body } = await api().post('/admin/projects').set('Authorization', ADMIN).send({ userId, name: 'Hooked Shop' }).expect(201);
 
         const { body: updated } = await api()
             .patch(`/admin/projects/${body.id}`)

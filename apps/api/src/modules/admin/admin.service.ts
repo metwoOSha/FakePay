@@ -15,7 +15,13 @@ export class AdminService {
 
     /** The secret key and webhook secret are in this answer only */
     async create(dto: CreateProjectDto) {
-        const { project, secretKey } = await createProjectRecord(this.prismaService, dto.name, dto.webhookUrl ?? null);
+        const user = await this.prismaService.user.findUnique({ where: { id: dto.userId } });
+
+        if (!user) {
+            throw new NotFoundException(`User ${dto.userId} not found`);
+        }
+
+        const { project, secretKey } = await createProjectRecord(this.prismaService, user.id, dto.name, dto.webhookUrl ?? null);
         return { ...toProjectJson(project), secretKey, webhookSecret: project.webhookSecret };
     }
 

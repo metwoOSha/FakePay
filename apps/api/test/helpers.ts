@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import * as argon2 from 'argon2';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module.js';
+import { newId } from '../src/common/utils/ids.js';
 import { createProjectRecord } from '../src/modules/projects/project-records.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
@@ -17,16 +20,39 @@ export async function createApp(): Promise<INestApplication> {
     return app;
 }
 
-/** A project with fresh keys; returns the plain secret key, as the create script prints it */
-export async function createProject(prisma: PrismaService, webhookUrl: string | null = null) {
-    return createProjectRecord(prisma, 'Test Cinema', webhookUrl);
+/** A user with an unused email, made straight in the database */
+export async function createUser(prisma: PrismaService, password = 'tickets-2026') {
+    return prisma.user.create({
+        data: { id: newId('usr'), email: `user-${randomUUID()}@example.com`, passwordHash: await argon2.hash(password) },
+    });
 }
 
-/** Remove a project and everything it owns */
+/** A project of a fresh user, with fresh keys; returns the plain secret key, as the create script prints it */
+export async function createProject(prisma: PrismaService, webhookUrl: string | null = null) {
+    const user = await createUser(prisma);
+    return { ...(await createProjectRecord(prisma, user.id, 'Test Cinema', webhookUrl)), user };
+}
+
+/** Remove a project, everything it owns and its user */
 export async function deleteProject(prisma: PrismaService, projectId: string) {
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
+    if (!project) return;
+
     await prisma.webhookEvent.deleteMany({ where: { projectId } });
     await prisma.payment.deleteMany({ where: { projectId } });
     await prisma.project.delete({ where: { id: projectId } });
+    await deleteUser(prisma, project.userId);
+}
+
+/** Remove a user with their projects, sessions and reset links */
+export async function deleteUser(prisma: PrismaService, userId: string) {
+    const projects = await prisma.project.findMany({ where: { userId }, select: { id: true } });
+    const projectId = { in: projects.map((project) => project.id) };
+
+    await prisma.webhookEvent.deleteMany({ where: { projectId } });
+    await prisma.payment.deleteMany({ where: { projectId } });
+    await prisma.project.deleteMany({ where: { userId } });
+    await prisma.user.deleteMany({ where: { id: userId } });
 }
 
 export const paymentBody = {

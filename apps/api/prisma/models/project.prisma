@@ -1,6 +1,8 @@
 /// One app that takes payments through FakePay, e.g. Ticketember
 model Project {
     id            String   @id
+    userId        String   @map("user_id")
+    user          User     @relation(fields: [userId], references: [id])
     name          String
     /// sha256 of the secret API key; the key itself is shown once and never stored
     apiKeyHash    String   @unique @map("api_key_hash")
@@ -14,5 +16,6 @@ model Project {
     payments      Payment[]
     webhookEvents WebhookEvent[]
 
+    @@index([userId])
     @@map("projects")
 }

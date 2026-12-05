@@ -1,13 +1,14 @@
 /**
  * Manage projects (apps that take payments through FakePay).
  *
- *   npm run project -- create --name Ticketember --webhook-url http://localhost:3001/payments/webhook
+ *   npm run project -- create --email you@example.com --name Ticketember --webhook-url http://localhost:3001/payments/webhook
  *   npm run project -- set-webhook --id proj_… --url https://…/payments/webhook
  *   npm run project -- rotate-key --id proj_…
  *   npm run project -- list
  *
  * The same can be done over HTTP with the admin API (see README). This script works straight
- * on the database, for the first project or when the server is not running.
+ * on the database, for the first project or when the server is not running. The account (--email)
+ * must exist: sign up first.
  * The secret key and webhook secret are printed once. Only a hash of the key is stored.
  */
 import 'dotenv/config';
@@ -21,7 +22,13 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 const [command, ...rest] = process.argv.slice(2);
 const { values } = parseArgs({
     args: rest,
-    options: { name: { type: 'string' }, 'webhook-url': { type: 'string' }, id: { type: 'string' }, url: { type: 'string' } },
+    options: {
+        email: { type: 'string' },
+        name: { type: 'string' },
+        'webhook-url': { type: 'string' },
+        id: { type: 'string' },
+        url: { type: 'string' },
+    },
 });
 
 function checkUrl(url: string | undefined): string | undefined {
@@ -34,9 +41,12 @@ function checkUrl(url: string | undefined): string | undefined {
 async function main() {
     switch (command) {
         case 'create': {
-            if (!values.name) throw new Error('Pass --name');
+            if (!values.email || !values.name) throw new Error('Pass --email and --name');
 
-            const { project, secretKey } = await createProjectRecord(prisma, values.name, checkUrl(values['webhook-url']) ?? null);
+            const user = await prisma.user.findUnique({ where: { email: values.email.trim().toLowerCase() } });
+            if (!user) throw new Error(`No account with ${values.email}. Sign up first.`);
+
+            const { project, secretKey } = await createProjectRecord(prisma, user.id, values.name, checkUrl(values['webhook-url']) ?? null);
 
             console.log(`Project created: ${project.name} (${project.id})\n`);
             console.log('Put these into the project app .env. They are shown only once:\n');
@@ -71,7 +81,7 @@ async function main() {
 
         default:
             throw new Error(
-                'Commands: create --name <name> [--webhook-url <url>] | set-webhook --id <id> --url <url> | rotate-key --id <id> | list'
+                'Commands: create --email <email> --name <name> [--webhook-url <url>] | set-webhook --id <id> --url <url> | rotate-key --id <id> | list'
             );
     }
 }
