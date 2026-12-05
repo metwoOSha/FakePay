@@ -12,7 +12,6 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { EventsModule } from './modules/events/events.module.js';
 import { AccountModule } from './modules/account/account.module.js';
-import { HomeController } from './home.controller.js';
 
 @Module({
     imports: [
@@ -33,6 +32,5 @@ import { HomeController } from './home.controller.js';
         AdminModule,
         DashboardModule,
     ],
-    controllers: [HomeController],
 })
 export class AppModule {}
