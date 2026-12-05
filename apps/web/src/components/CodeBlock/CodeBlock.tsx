@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { useCopy } from '@/components/CopyButton/useCopy';
+import CopyButton from '@/components/CopyButton/CopyButton';
 import cls from './CodeBlock.module.css';
 
 type Props = {
@@ -8,25 +8,20 @@ type Props = {
     title?: string;
     /** Plain text for the Copy button; the shown code can be highlighted JSX */
     copyText?: string;
+    /** What the copy icon says to screen readers, e.g. "Copy .env" */
     copyLabel?: string;
     className?: string;
     children: ReactNode;
 };
 
 /** Dark code box in both themes. Wrap lines in <Line>, highlight with <Key>, <Str>, <Comment>. */
-export default function CodeBlock({ title, copyText, copyLabel = 'Copy', className, children }: Props) {
-    const { copied, copy } = useCopy();
-
+export default function CodeBlock({ title, copyText, copyLabel, className, children }: Props) {
     return (
         <div className={clsx(cls.box, className)}>
             {(title || copyText) && (
                 <div className={cls.head}>
                     <span>{title}</span>
-                    {copyText && (
-                        <button type="button" className={cls.copy} onClick={() => void copy('code', copyText)}>
-                            {copied ? 'Copied' : copyLabel}
-                        </button>
-                    )}
+                    {copyText && <CopyButton text={copyText} label={copyLabel ?? (title ? `Copy ${title}` : 'Copy code')} tone="code" />}
                 </div>
             )}
             {/* Scrolls sideways on phones, so it takes focus for the keyboard */}
@@ -34,9 +29,6 @@ export default function CodeBlock({ title, copyText, copyLabel = 'Copy', classNa
             <pre className={cls.code} tabIndex={0}>
                 {children}
             </pre>
-            <output className="visually-hidden" aria-live="polite">
-                {copied ? 'Copied to clipboard.' : ''}
-            </output>
         </div>
     );
 }

@@ -53,12 +53,12 @@ export default function ProjectReady({ project }: { project: ProjectWithKey }) {
                                 <code className={cls.secretValue}>{secret.value}</code>
                                 <span className={cls.hint}>{secret.hint}</span>
                             </div>
-                            <CopyButton text={secret.value} />
+                            <CopyButton text={secret.value} label={`Copy ${secret.label.toLowerCase()}`} />
                         </div>
                     ))}
                 </div>
 
-                <CodeBlock title=".env of your app" copyText={env} copyLabel="Copy all">
+                <CodeBlock title=".env of your app" copyText={env} copyLabel="Copy all three lines">
                     <Line>
                         <Key>FAKEPAY_URL</Key>=<Str>{url}</Str>
                     </Line>

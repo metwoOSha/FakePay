@@ -117,7 +117,7 @@ export default function SettingsPage() {
                     <Button variant="outline" size="sm" aria-pressed={secretShown} onClick={() => setSecretShown((value) => !value)}>
                         {secretShown ? 'Hide' : 'Show'}
                     </Button>
-                    <CopyButton text={project.webhookSecret} variant="outline" />
+                    <CopyButton text={project.webhookSecret} label="Copy webhook signing secret" />
                 </div>
             </section>
 
@@ -139,7 +139,7 @@ export default function SettingsPage() {
                         </Notice>
                         <div className={page.row}>
                             <code className={clsx(page.value, page.grow)}>{rotate.data.secretKey}</code>
-                            <CopyButton text={rotate.data.secretKey} variant="outline" />
+                            <CopyButton text={rotate.data.secretKey} label="Copy the new API key" />
                         </div>
                     </>
                 ) : (

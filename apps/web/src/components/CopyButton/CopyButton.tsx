@@ -1,27 +1,35 @@
-import Button from '@/components/Button/Button';
+import clsx from 'clsx';
 import Icon from '@/components/Icon/Icon';
+import cls from './CopyButton.module.css';
 import { useCopy } from './useCopy';
 
-/** "Copy" that turns into "Copied"; a polite live region tells screen readers it worked. */
-export default function CopyButton({
-    text,
-    label = 'Copy',
-    variant = 'soft',
-}: {
+type Props = {
     text: string;
+    /** What gets copied, for screen readers and the tooltip, e.g. "Copy API key" */
     label?: string;
-    variant?: 'soft' | 'outline';
-}) {
+    /** surface: on cards. code: in the header of a dark code block. */
+    tone?: 'surface' | 'code';
+    className?: string;
+};
+
+/** The copy icon used everywhere. Turns into a check for 2 seconds; a live region says it worked. */
+export default function CopyButton({ text, label = 'Copy', tone = 'surface', className }: Props) {
     const { copied, copy } = useCopy();
+    const done = copied !== null;
 
     return (
         <>
-            <Button variant={variant} size="sm" onClick={() => void copy('value', text)}>
-                <Icon name="copy" size={16} />
-                {copied ? 'Copied' : label}
-            </Button>
+            <button
+                type="button"
+                className={clsx(cls.copy, cls[tone], done && cls.done, className)}
+                aria-label={label}
+                title={done ? 'Copied' : label}
+                onClick={() => void copy('value', text)}
+            >
+                <Icon name={done ? 'check' : 'copy'} size={18} strokeWidth={done ? 2.6 : 2} />
+            </button>
             <output className="visually-hidden" aria-live="polite">
-                {copied ? 'Copied to clipboard.' : ''}
+                {done ? 'Copied to clipboard.' : ''}
             </output>
         </>
     );
