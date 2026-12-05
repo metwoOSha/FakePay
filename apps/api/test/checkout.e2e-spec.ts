@@ -1,12 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
 
 describe('Checkout page', () => {
     let app: INestApplication;
     let prisma: PrismaService;
-    let merchantId: string;
+    let projectId: string;
     let key: string;
 
     const api = () => request(app.getHttpServer());
@@ -16,17 +16,17 @@ describe('Checkout page', () => {
     beforeAll(async () => {
         app = await createApp();
         prisma = app.get(PrismaService);
-        const merchant = await createMerchant(prisma);
-        key = merchant.secretKey;
-        merchantId = merchant.merchant.id;
+        const project = await createProject(prisma);
+        key = project.secretKey;
+        projectId = project.project.id;
     });
 
     afterAll(async () => {
-        await deleteMerchant(prisma, merchantId);
+        await deleteProject(prisma, projectId);
         await app.close();
     });
 
-    it('shows the amount, the merchant and the test cards', async () => {
+    it('shows the amount, the project and the test cards', async () => {
         const { id } = await newPayment();
         const { text } = await api().get(`/checkout/${id}`).expect(200).expect('Content-Type', /html/);
 
@@ -51,7 +51,7 @@ describe('Checkout page', () => {
         expect(await prisma.paymentAttempt.count({ where: { paymentId: id } })).toBe(0);
     });
 
-    it('declines a test card, tells the merchant, and lets the buyer try another card', async () => {
+    it('declines a test card, tells the project, and lets the buyer try another card', async () => {
         const { id } = await newPayment();
 
         const { text } = await api()
@@ -63,7 +63,7 @@ describe('Checkout page', () => {
 
         const payment = await prisma.payment.findUniqueOrThrow({ where: { id } });
         expect(payment).toMatchObject({ status: 'PENDING', failureCode: 'insufficient_funds' });
-        expect(await prisma.webhookEvent.count({ where: { merchantId, type: 'payment.failed' } })).toBeGreaterThan(0);
+        expect(await prisma.webhookEvent.count({ where: { projectId, type: 'payment.failed' } })).toBeGreaterThan(0);
 
         await api().post(`/checkout/${id}`).type('form').send(goodCard).expect(303);
     });
@@ -93,7 +93,7 @@ describe('Checkout page', () => {
         expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([303, 409]);
         expect(await prisma.paymentAttempt.count({ where: { paymentId: id } })).toBe(1);
 
-        const succeededEvents = await prisma.webhookEvent.findMany({ where: { merchantId, type: 'payment.succeeded' } });
+        const succeededEvents = await prisma.webhookEvent.findMany({ where: { projectId, type: 'payment.succeeded' } });
         expect(succeededEvents.filter((event) => JSON.stringify(event.payload).includes(id))).toHaveLength(1);
     });
 

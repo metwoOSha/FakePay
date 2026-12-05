@@ -1,18 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import type { Merchant } from '../../generated/prisma/client.js';
-import { toMerchantJson } from '../merchants/merchant-records.js';
+import type { Project } from '../../generated/prisma/client.js';
+import { toProjectJson } from '../projects/project-records.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 @Injectable()
 export class AccountService {
     constructor(private readonly prismaService: PrismaService) {}
 
-    get(merchant: Merchant) {
-        return toMerchantJson(merchant);
+    get(project: Project) {
+        return toProjectJson(project);
     }
 
-    async setWebhookUrl(merchant: Merchant, webhookUrl: string | null) {
-        const updated = await this.prismaService.merchant.update({ where: { id: merchant.id }, data: { webhookUrl } });
-        return toMerchantJson(updated);
+    async setWebhookUrl(project: Project, webhookUrl: string | null) {
+        const updated = await this.prismaService.project.update({ where: { id: project.id }, data: { webhookUrl } });
+        return toProjectJson(updated);
     }
 }

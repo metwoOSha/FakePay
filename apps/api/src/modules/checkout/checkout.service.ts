@@ -1,12 +1,12 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Merchant, Payment } from '../../generated/prisma/client.js';
+import type { Project, Payment } from '../../generated/prisma/client.js';
 import { type AppConfig, appConfig } from '../../config/index.js';
 import { newId } from '../../common/utils/ids.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { recordEvent } from '../webhooks/events.js';
 import { type CardErrors, type CardInput, charge, checkCard } from './cards.js';
 
-export type CheckoutPayment = Payment & { merchant: Merchant };
+export type CheckoutPayment = Payment & { project: Project };
 
 export type SubmitResult =
     | { kind: 'invalid'; payment: CheckoutPayment; errors: CardErrors }
@@ -14,7 +14,7 @@ export type SubmitResult =
     | { kind: 'succeeded'; redirectUrl: string }
     | { kind: 'closed'; payment: CheckoutPayment };
 
-/** Adds ?payment_id=… so the merchant knows which payment the buyer comes back from */
+/** Adds ?payment_id=… so the project knows which payment the buyer comes back from */
 export function returnUrl(url: string, paymentId: string): string {
     const target = new URL(url);
     target.searchParams.set('payment_id', paymentId);
@@ -29,7 +29,7 @@ export class CheckoutService {
     ) {}
 
     async get(id: string): Promise<CheckoutPayment> {
-        const payment = await this.prismaService.payment.findUnique({ where: { id }, include: { merchant: true } });
+        const payment = await this.prismaService.payment.findUnique({ where: { id }, include: { project: true } });
 
         if (!payment) {
             throw new NotFoundException('Payment not found');
@@ -37,7 +37,7 @@ export class CheckoutService {
 
         // Opened after the time ran out, before the expiry loop got to it
         if (payment.status === 'PENDING' && payment.expiresAt <= new Date()) {
-            return { ...(await this.expire(id)), merchant: payment.merchant };
+            return { ...(await this.expire(id)), project: payment.project };
         }
 
         return payment;
@@ -50,7 +50,7 @@ export class CheckoutService {
         return this.prismaService.$transaction(async (tx) => {
             // One payment, one card at a time: a double click can not charge twice
             await tx.$queryRaw`SELECT id FROM payments WHERE id = ${id} FOR UPDATE`;
-            const payment = await tx.payment.findUnique({ where: { id }, include: { merchant: true } });
+            const payment = await tx.payment.findUnique({ where: { id }, include: { project: true } });
 
             if (!payment) {
                 throw new NotFoundException('Payment not found');
@@ -63,7 +63,7 @@ export class CheckoutService {
             if (payment.expiresAt <= new Date()) {
                 const expired = await tx.payment.update({ where: { id }, data: { status: 'EXPIRED' } });
                 await recordEvent(tx, 'payment.expired', expired, this.config.publicUrl);
-                return { kind: 'closed', payment: { ...expired, merchant: payment.merchant } };
+                return { kind: 'closed', payment: { ...expired, project: payment.project } };
             }
 
             if (!checked.ok) {
@@ -87,7 +87,7 @@ export class CheckoutService {
             if (!outcome.succeeded) {
                 const declined = await tx.payment.update({ where: { id }, data: { failureCode: outcome.code } });
                 await recordEvent(tx, 'payment.failed', declined, this.config.publicUrl);
-                return { kind: 'declined', payment: { ...declined, merchant: payment.merchant }, message: outcome.message };
+                return { kind: 'declined', payment: { ...declined, project: payment.project }, message: outcome.message };
             }
 
             const paid = await tx.payment.update({

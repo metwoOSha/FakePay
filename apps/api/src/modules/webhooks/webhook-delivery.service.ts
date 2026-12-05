@@ -13,8 +13,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
 const LEASE_SECONDS = 60;
 
 /**
- * Sends saved events to the merchant's webhook URL. Retries with growing pauses
- * until the merchant answers 2xx, then gives up after the last retry.
+ * Sends saved events to the project's webhook URL. Retries with growing pauses
+ * until the project answers 2xx, then gives up after the last retry.
  */
 @Injectable()
 export class WebhookDeliveryService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -52,7 +52,7 @@ export class WebhookDeliveryService implements OnApplicationBootstrap, OnApplica
             )
             RETURNING id, created_at`;
 
-        // Oldest first, so a merchant usually gets events in the order they happened
+        // Oldest first, so a project usually gets events in the order they happened
         claimed.sort((a, b) => a.created_at.getTime() - b.created_at.getTime());
 
         for (const { id } of claimed) {
@@ -63,12 +63,12 @@ export class WebhookDeliveryService implements OnApplicationBootstrap, OnApplica
     }
 
     private async deliver(eventId: string): Promise<void> {
-        const event = await this.prismaService.webhookEvent.findUniqueOrThrow({ where: { id: eventId }, include: { merchant: true } });
+        const event = await this.prismaService.webhookEvent.findUniqueOrThrow({ where: { id: eventId }, include: { project: true } });
 
-        if (!event.merchant.webhookUrl) {
+        if (!event.project.webhookUrl) {
             await this.prismaService.webhookEvent.update({
                 where: { id: eventId },
-                data: { status: 'FAILED', lastError: 'The merchant has no webhook URL' },
+                data: { status: 'FAILED', lastError: 'The project has no webhook URL' },
             });
             return;
         }
@@ -79,20 +79,20 @@ export class WebhookDeliveryService implements OnApplicationBootstrap, OnApplica
         let error: string | null = null;
 
         try {
-            const response = await fetch(event.merchant.webhookUrl, {
+            const response = await fetch(event.project.webhookUrl, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'User-Agent': 'FakePay-Webhooks/1.0',
                     'FakePay-Event-Id': event.id,
-                    [SIGNATURE_HEADER]: signatureHeader(event.merchant.webhookSecret, body),
+                    [SIGNATURE_HEADER]: signatureHeader(event.project.webhookSecret, body),
                 },
                 body,
                 redirect: 'manual',
                 signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
             });
             statusCode = response.status;
-            if (!response.ok) error = `The merchant answered ${response.status}`;
+            if (!response.ok) error = `The server answered ${response.status}`;
         } catch (cause) {
             error = cause instanceof Error ? cause.message : String(cause);
         }

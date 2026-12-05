@@ -2,30 +2,30 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGua
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AdminTokenGuard } from './admin-token.guard.js';
 import { AdminService } from './admin.service.js';
-import { CreateMerchantDto, UpdateMerchantDto } from './dto/merchant.dto.js';
+import { CreateProjectDto, UpdateProjectDto } from './dto/project.dto.js';
 
 @ApiTags('admin')
 @ApiBearerAuth()
 @UseGuards(AdminTokenGuard)
-@Controller('admin/merchants')
+@Controller('admin/projects')
 export class AdminController {
     constructor(private readonly adminService: AdminService) {}
 
     @Get()
-    @ApiOperation({ summary: 'All merchants' })
+    @ApiOperation({ summary: 'All projects' })
     list() {
         return this.adminService.list();
     }
 
     @Post()
-    @ApiOperation({ summary: 'Create a merchant. The answer has its secret key and webhook secret, shown only this once.' })
-    create(@Body() dto: CreateMerchantDto) {
+    @ApiOperation({ summary: 'Create a project. The answer has its secret key and webhook secret, shown only this once.' })
+    create(@Body() dto: CreateProjectDto) {
         return this.adminService.create(dto);
     }
 
     @Patch(':id')
-    @ApiOperation({ summary: 'Rename a merchant or change its webhook URL (null turns webhooks off)' })
-    update(@Param('id') id: string, @Body() dto: UpdateMerchantDto) {
+    @ApiOperation({ summary: 'Rename a project or change its webhook URL (null turns webhooks off)' })
+    update(@Param('id') id: string, @Body() dto: UpdateProjectDto) {
         return this.adminService.update(id, dto);
     }
 

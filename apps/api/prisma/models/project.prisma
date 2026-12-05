@@ -1,5 +1,5 @@
-/// A shop that takes payments through FakePay, e.g. Ticketember
-model Merchant {
+/// One app that takes payments through FakePay, e.g. Ticketember
+model Project {
     id            String   @id
     name          String
     /// sha256 of the secret API key; the key itself is shown once and never stored
@@ -14,5 +14,5 @@ model Merchant {
     payments      Payment[]
     webhookEvents WebhookEvent[]
 
-    @@map("merchants")
+    @@map("projects")
 }

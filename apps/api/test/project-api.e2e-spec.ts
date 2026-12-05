@@ -5,14 +5,14 @@ import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { WebhookDeliveryService } from '../src/modules/webhooks/webhook-delivery.service.js';
 import { verifySignature } from '../src/modules/webhooks/signature.js';
-import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
 
-describe('Merchant API: lists, events, account', () => {
+describe('Project API: lists, events, account', () => {
     let app: INestApplication;
     let prisma: PrismaService;
     let server: Server;
     let webhookUrl: string;
-    let merchantId: string;
+    let projectId: string;
     let webhookSecret: string;
     let key: string;
     const received: { body: string; signature: string }[] = [];
@@ -34,10 +34,10 @@ describe('Merchant API: lists, events, account', () => {
 
         app = await createApp();
         prisma = app.get(PrismaService);
-        const merchant = await createMerchant(prisma);
-        key = merchant.secretKey;
-        merchantId = merchant.merchant.id;
-        webhookSecret = merchant.merchant.webhookSecret;
+        const project = await createProject(prisma);
+        key = project.secretKey;
+        projectId = project.project.id;
+        webhookSecret = project.project.webhookSecret;
 
         // Three payments: one paid, two pending
         for (const orderReference of ['A-1', 'A-2', 'A-3']) {
@@ -51,7 +51,7 @@ describe('Merchant API: lists, events, account', () => {
     });
 
     afterAll(async () => {
-        await deleteMerchant(prisma, merchantId);
+        await deleteProject(prisma, projectId);
         await app.close();
         await new Promise((resolve) => server.close(resolve));
     });
@@ -82,12 +82,12 @@ describe('Merchant API: lists, events, account', () => {
         expect(body.data[0].data.payment.orderReference).toBe('A-1');
     });
 
-    it('lets the merchant set the webhook URL and see its account', async () => {
-        const { body } = await api().patch('/v1/account').set(auth()).send({ webhookUrl }).expect(200);
-        expect(body).toMatchObject({ id: merchantId, webhookUrl });
+    it('lets the project set the webhook URL and see its account', async () => {
+        const { body } = await api().patch('/v1/project').set(auth()).send({ webhookUrl }).expect(200);
+        expect(body).toMatchObject({ id: projectId, webhookUrl });
         expect(body).not.toHaveProperty('webhookSecret');
 
-        await api().patch('/v1/account').set(auth()).send({ webhookUrl: 'ftp://nope' }).expect(400);
+        await api().patch('/v1/project').set(auth()).send({ webhookUrl: 'ftp://nope' }).expect(400);
     });
 
     it('sends a signed test webhook', async () => {
@@ -103,7 +103,7 @@ describe('Merchant API: lists, events, account', () => {
     });
 
     it('resends a failed event from the first try', async () => {
-        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { merchantId, type: 'payment.succeeded' } });
+        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { projectId, type: 'payment.succeeded' } });
         await prisma.webhookEvent.update({ where: { id: event.id }, data: { status: 'FAILED', attempts: 9, lastError: 'down' } });
 
         const { body } = await api().post(`/v1/events/${event.id}/resend`).set(auth()).expect(200);
@@ -117,14 +117,14 @@ describe('Merchant API: lists, events, account', () => {
         expect(after.delivery).toMatchObject({ status: 'delivered', attempts: 1, lastStatusCode: 200 });
     });
 
-    it("does not show other merchants' events", async () => {
-        const other = await createMerchant(prisma);
+    it("does not show other projects' events", async () => {
+        const other = await createProject(prisma);
         try {
-            const event = await prisma.webhookEvent.findFirstOrThrow({ where: { merchantId } });
+            const event = await prisma.webhookEvent.findFirstOrThrow({ where: { projectId } });
             await api().get(`/v1/events/${event.id}`).set('Authorization', `Bearer ${other.secretKey}`).expect(404);
             await api().post(`/v1/events/${event.id}/resend`).set('Authorization', `Bearer ${other.secretKey}`).expect(404);
         } finally {
-            await deleteMerchant(prisma, other.merchant.id);
+            await deleteProject(prisma, other.project.id);
         }
     });
 });

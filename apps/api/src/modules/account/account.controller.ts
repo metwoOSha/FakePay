@@ -1,27 +1,27 @@
 import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { Merchant } from '../../generated/prisma/client.js';
-import { CurrentMerchant } from '../merchants/current-merchant.decorator.js';
-import { MerchantAuthGuard } from '../merchants/merchant-auth.guard.js';
+import type { Project } from '../../generated/prisma/client.js';
+import { CurrentProject } from '../projects/current-project.decorator.js';
+import { ProjectKeyGuard } from '../projects/project-key.guard.js';
 import { AccountService } from './account.service.js';
 import { UpdateAccountDto } from './dto/update-account.dto.js';
 
 @ApiTags('account')
 @ApiBearerAuth()
-@UseGuards(MerchantAuthGuard)
-@Controller('v1/account')
+@UseGuards(ProjectKeyGuard)
+@Controller('v1/project')
 export class AccountController {
     constructor(private readonly accountService: AccountService) {}
 
     @Get()
-    @ApiOperation({ summary: 'Your merchant account' })
-    get(@CurrentMerchant() merchant: Merchant) {
-        return this.accountService.get(merchant);
+    @ApiOperation({ summary: 'Your project' })
+    get(@CurrentProject() project: Project) {
+        return this.accountService.get(project);
     }
 
     @Patch()
     @ApiOperation({ summary: 'Set where webhooks go (null turns them off)' })
-    update(@CurrentMerchant() merchant: Merchant, @Body() dto: UpdateAccountDto) {
-        return this.accountService.setWebhookUrl(merchant, dto.webhookUrl);
+    update(@CurrentProject() project: Project, @Body() dto: UpdateAccountDto) {
+        return this.accountService.setWebhookUrl(project, dto.webhookUrl);
     }
 }

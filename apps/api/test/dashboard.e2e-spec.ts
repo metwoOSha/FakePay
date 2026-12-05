@@ -1,14 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
 
 const ADMIN = 'Bearer test-admin-token-0123456789abcdef';
 
-describe('Merchant dashboard', () => {
+describe('Project dashboard', () => {
     let app: INestApplication;
     let prisma: PrismaService;
-    let merchantId: string;
+    let projectId: string;
     let key: string;
     let paidId: string;
 
@@ -25,9 +25,9 @@ describe('Merchant dashboard', () => {
     beforeAll(async () => {
         app = await createApp();
         prisma = app.get(PrismaService);
-        const merchant = await createMerchant(prisma);
-        key = merchant.secretKey;
-        merchantId = merchant.merchant.id;
+        const project = await createProject(prisma);
+        key = project.secretKey;
+        projectId = project.project.id;
 
         const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${key}`).send(paymentBody).expect(201);
         await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
@@ -35,7 +35,7 @@ describe('Merchant dashboard', () => {
     });
 
     afterAll(async () => {
-        await deleteMerchant(prisma, merchantId);
+        await deleteProject(prisma, projectId);
         await app.close();
     });
 
@@ -43,7 +43,7 @@ describe('Merchant dashboard', () => {
         const response = await api().get('/dashboard/payments').expect(303);
         expect(response.headers['location']).toBe('/dashboard/login');
 
-        await api().get('/dashboard/payments').set('Cookie', `fp_session=${merchantId}.9999999999.forged`).expect(303);
+        await api().get('/dashboard/payments').set('Cookie', `fp_session=${projectId}.9999999999.forged`).expect(303);
     });
 
     it('rejects a wrong key', async () => {
@@ -75,7 +75,7 @@ describe('Merchant dashboard', () => {
         const cookie = await login();
 
         await api().post('/dashboard/webhooks/test').set('Cookie', cookie).expect(303);
-        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { merchantId, type: 'webhook.test' } });
+        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { projectId, type: 'webhook.test' } });
 
         const response = await api()
             .post(`/dashboard/events/${event.id}/resend`)
@@ -107,7 +107,7 @@ describe('Merchant dashboard', () => {
             .type('form')
             .send({ webhookUrl: 'https://shop.example.com/hooks' })
             .expect(303);
-        expect((await prisma.merchant.findUniqueOrThrow({ where: { id: merchantId } })).webhookUrl).toBe('https://shop.example.com/hooks');
+        expect((await prisma.project.findUniqueOrThrow({ where: { id: projectId } })).webhookUrl).toBe('https://shop.example.com/hooks');
     });
 
     it('refuses forms posted from another site', async () => {
@@ -119,7 +119,7 @@ describe('Merchant dashboard', () => {
         const cookie = await login();
         await api().get('/dashboard/payments').set('Cookie', cookie).expect(200);
 
-        await api().post(`/admin/merchants/${merchantId}/rotate-key`).set('Authorization', ADMIN).expect(200);
+        await api().post(`/admin/projects/${projectId}/rotate-key`).set('Authorization', ADMIN).expect(200);
 
         await api().get('/dashboard/payments').set('Cookie', cookie).expect(303);
     });

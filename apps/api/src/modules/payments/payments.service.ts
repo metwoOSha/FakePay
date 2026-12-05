@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { Merchant, Payment, PaymentStatus, Prisma } from '../../generated/prisma/client.js';
+import type { Project, Payment, PaymentStatus, Prisma } from '../../generated/prisma/client.js';
 import { type AppConfig, appConfig } from '../../config/index.js';
 import { newId } from '../../common/utils/ids.js';
 import { pageWindow, toPage } from '../../common/utils/pagination.js';
@@ -25,9 +25,9 @@ export class PaymentsService {
      * Create a payment. With an Idempotency-Key, sending the same request again returns
      * the same payment instead of a second one (a retry after a timeout is safe).
      */
-    async create(merchant: Merchant, dto: CreatePaymentDto, idempotencyKey?: string) {
+    async create(project: Project, dto: CreatePaymentDto, idempotencyKey?: string) {
         if (idempotencyKey) {
-            const existing = await this.findByIdempotencyKey(merchant, idempotencyKey);
+            const existing = await this.findByIdempotencyKey(project, idempotencyKey);
             if (existing) return this.replay(existing, dto);
         }
 
@@ -47,7 +47,7 @@ export class PaymentsService {
             const payment = await this.prismaService.payment.create({
                 data: {
                     id: newId('pay'),
-                    merchantId: merchant.id,
+                    projectId: project.id,
                     amount: dto.amount,
                     currency: dto.currency,
                     orderReference: dto.orderReference,
@@ -63,16 +63,16 @@ export class PaymentsService {
         } catch (error) {
             // Two requests with the same key at once: the second one returns the first one's payment
             if (idempotencyKey && isUniqueViolation(error)) {
-                const existing = await this.findByIdempotencyKey(merchant, idempotencyKey);
+                const existing = await this.findByIdempotencyKey(project, idempotencyKey);
                 if (existing) return this.replay(existing, dto);
             }
             throw error;
         }
     }
 
-    async list(merchant: Merchant, query: ListPaymentsQueryDto) {
+    async list(project: Project, query: ListPaymentsQueryDto) {
         const where: Prisma.PaymentWhereInput = {
-            merchantId: merchant.id,
+            projectId: project.id,
             status: query.status?.toUpperCase() as PaymentStatus | undefined,
             orderReference: query.orderReference,
         };
@@ -90,19 +90,19 @@ export class PaymentsService {
     }
 
     /** A payment with every card tried on it, for the dashboard */
-    async findWithAttempts(merchant: Merchant, id: string) {
-        const payment = await this.getOwn(merchant, id);
+    async findWithAttempts(project: Project, id: string) {
+        const payment = await this.getOwn(project, id);
         const attempts = await this.prismaService.paymentAttempt.findMany({ where: { paymentId: id }, orderBy: { createdAt: 'asc' } });
         return { payment: this.present(payment), attempts };
     }
 
-    async findOne(merchant: Merchant, id: string) {
-        return this.present(await this.getOwn(merchant, id));
+    async findOne(project: Project, id: string) {
+        return this.present(await this.getOwn(project, id));
     }
 
     /** Give the money back. Only for succeeded payments; refunding twice returns the refunded payment. */
-    async refund(merchant: Merchant, id: string) {
-        await this.getOwn(merchant, id);
+    async refund(project: Project, id: string) {
+        await this.getOwn(project, id);
 
         const payment = await this.prismaService.$transaction(async (tx) => {
             await tx.$queryRaw`SELECT id FROM payments WHERE id = ${id} FOR UPDATE`;
@@ -122,10 +122,10 @@ export class PaymentsService {
         return this.present(payment);
     }
 
-    private async getOwn(merchant: Merchant, id: string): Promise<Payment> {
-        const payment = await this.prismaService.payment.findFirst({ where: { id, merchantId: merchant.id } });
+    private async getOwn(project: Project, id: string): Promise<Payment> {
+        const payment = await this.prismaService.payment.findFirst({ where: { id, projectId: project.id } });
 
-        // Another merchant's payment looks the same as a missing one
+        // Another project's payment looks the same as a missing one
         if (!payment) {
             throw new NotFoundException(`Payment ${id} not found`);
         }
@@ -133,9 +133,9 @@ export class PaymentsService {
         return payment;
     }
 
-    private findByIdempotencyKey(merchant: Merchant, idempotencyKey: string) {
+    private findByIdempotencyKey(project: Project, idempotencyKey: string) {
         return this.prismaService.payment.findUnique({
-            where: { merchantId_idempotencyKey: { merchantId: merchant.id, idempotencyKey } },
+            where: { projectId_idempotencyKey: { projectId: project.id, idempotencyKey } },
         });
     }
 

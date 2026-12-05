@@ -5,7 +5,7 @@ import type { EventJson } from '../events/event.presenter.js';
 import type { PaymentJson } from '../payments/payment.presenter.js';
 
 type Page<T> = { data: T[]; page: number; limit: number; total: number; hasMore: boolean };
-type MerchantJson = { id: string; name: string; apiKeyPrefix: string; webhookUrl: string | null };
+type ProjectJson = { id: string; name: string; apiKeyPrefix: string; webhookUrl: string | null };
 type Section = 'payments' | 'events' | 'settings';
 
 const STYLES = `
@@ -79,7 +79,7 @@ pre{background:var(--soft);border-radius:8px;padding:12px;overflow:auto;font-siz
 @media (max-width:720px){dl{grid-template-columns:1fr}.who{margin-left:0}}
 `;
 
-function shell(title: string, body: string, nav?: { section: Section; merchant: MerchantJson }): string {
+function shell(title: string, body: string, nav?: { section: Section; project: ProjectJson }): string {
     const link = (section: Section, text: string) =>
         `<a href="/dashboard/${section}"${nav?.section === section ? ' aria-current="page"' : ''}>${text}</a>`;
 
@@ -87,7 +87,7 @@ function shell(title: string, body: string, nav?: { section: Section; merchant: 
         ? `<header class="bar"><div class="bar-in">
 <a class="brand" href="/dashboard/payments">FakePay</a><span class="badge">Test mode</span>
 <nav aria-label="Dashboard">${link('payments', 'Payments')}${link('events', 'Webhooks')}${link('settings', 'Settings')}</nav>
-<div class="who"><span>${e(nav.merchant.name)}</span><form class="inline" method="post" action="/dashboard/logout"><button class="link" type="submit">Log out</button></form></div>
+<div class="who"><span>${e(nav.project.name)}</span><form class="inline" method="post" action="/dashboard/logout"><button class="link" type="submit">Log out</button></form></div>
 </div></header>`
         : '';
 
@@ -156,7 +156,7 @@ ${error ? `<div class="note bad" role="alert">${e(error)}</div>` : ''}
 }
 
 export function paymentsPage(
-    merchant: MerchantJson,
+    project: ProjectJson,
     page: Page<PaymentJson>,
     status: string | undefined,
     statuses: readonly string[]
@@ -186,7 +186,7 @@ ${filters('/dashboard/payments', 'status', status, statuses)}
 <section class="panel" aria-label="Payments">${table}</section>
 ${pager('/dashboard/payments', page, { status })}
 </main>`,
-        { section: 'payments', merchant }
+        { section: 'payments', project }
     );
 }
 
@@ -213,7 +213,7 @@ ${showPayment ? `<td>${payment ? `<a class="mono" href="/dashboard/payments/${e(
 }
 
 export function paymentPage(
-    merchant: MerchantJson,
+    project: ProjectJson,
     payment: PaymentJson,
     attempts: PaymentAttempt[],
     events: EventJson[],
@@ -258,14 +258,14 @@ ${notice ? `<div class="note ok" role="status">${e(notice)}</div>` : ''}
 <h2>Webhooks</h2>
 <section class="panel" aria-label="Webhooks">${eventsTable(events, back, false)}</section>
 </main>`,
-        { section: 'payments', merchant }
+        { section: 'payments', project }
     );
 }
 
-export function eventsPage(merchant: MerchantJson, page: Page<EventJson>, delivery: string | undefined, notice?: string): string {
+export function eventsPage(project: ProjectJson, page: Page<EventJson>, delivery: string | undefined, notice?: string): string {
     const back = `/dashboard/events${query({ delivery, page: page.page > 1 ? page.page : undefined })}`;
-    const noUrl = merchant.webhookUrl
-        ? `<p class="muted" style="margin:0">Sent to <span class="mono">${e(merchant.webhookUrl)}</span></p>`
+    const noUrl = project.webhookUrl
+        ? `<p class="muted" style="margin:0">Sent to <span class="mono">${e(project.webhookUrl)}</span></p>`
         : '<div class="note bad">No webhook URL yet, so nothing is sent. <a href="/dashboard/settings">Add one in Settings</a>.</div>';
 
     return shell(
@@ -279,16 +279,16 @@ ${filters('/dashboard/events', 'delivery', delivery, ['pending', 'delivered', 'f
 <section class="panel" aria-label="Webhook events">${eventsTable(page.data, back, true)}</section>
 ${pager('/dashboard/events', page, { delivery })}
 </main>`,
-        { section: 'events', merchant }
+        { section: 'events', project }
     );
 }
 
 export function settingsPage(
-    merchant: MerchantJson,
+    project: ProjectJson,
     webhookSecret: string,
     state: { notice?: string; error?: string; value?: string } = {}
 ): string {
-    const value = state.value ?? merchant.webhookUrl ?? '';
+    const value = state.value ?? project.webhookUrl ?? '';
 
     return shell(
         'Settings',
@@ -296,9 +296,9 @@ export function settingsPage(
 ${state.notice ? `<div class="note ok" role="status">${e(state.notice)}</div>` : ''}
 <section class="panel pad" aria-label="Account">
 <dl>
-<dt>Account</dt><dd class="mono">${e(merchant.id)}</dd>
-<dt>Name</dt><dd>${e(merchant.name)}</dd>
-<dt>Secret key</dt><dd><span class="mono">${e(merchant.apiKeyPrefix)}</span> <span class="muted">Only the start is kept. A new key comes from the FakePay admin.</span></dd>
+<dt>Account</dt><dd class="mono">${e(project.id)}</dd>
+<dt>Name</dt><dd>${e(project.name)}</dd>
+<dt>Secret key</dt><dd><span class="mono">${e(project.apiKeyPrefix)}</span> <span class="muted">Only the start is kept. A new key comes from the FakePay admin.</span></dd>
 </dl>
 </section>
 <h2>Webhooks</h2>
@@ -312,6 +312,6 @@ ${state.error ? `<p class="error" id="webhookUrl-error">${e(state.error)}</p>` :
 <details><summary>Show webhook signing secret</summary><p class="mono">${e(webhookSecret)}</p><p class="muted" style="font-size:13px">Check the FakePay-Signature header with it. See the README.</p></details>
 </section>
 </main>`,
-        { section: 'settings', merchant }
+        { section: 'settings', project }
     );
 }

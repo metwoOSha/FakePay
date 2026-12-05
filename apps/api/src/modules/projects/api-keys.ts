@@ -7,7 +7,7 @@ function randomString(length: number): string {
     return Array.from(bytes, (byte) => KEY_CHARS[byte % KEY_CHARS.length]).join('');
 }
 
-/** Secret API key the merchant sends with every request */
+/** Secret API key the project sends with every request */
 export function newSecretKey(): string {
     return `sk_test_${randomString(32)}`;
 }

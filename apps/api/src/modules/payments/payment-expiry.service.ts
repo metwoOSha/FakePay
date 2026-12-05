@@ -7,7 +7,7 @@ import { recordEvent } from '../webhooks/events.js';
 const CHECK_EVERY_MS = 15_000;
 const BATCH_SIZE = 100;
 
-/** Unpaid payments past their expiresAt become expired, and the merchant gets payment.expired */
+/** Unpaid payments past their expiresAt become expired, and the project gets payment.expired */
 @Injectable()
 export class PaymentExpiryService implements OnApplicationBootstrap, OnApplicationShutdown {
     private readonly runner = new IntervalRunner('Payment expiry', CHECK_EVERY_MS, () => this.expireDue());

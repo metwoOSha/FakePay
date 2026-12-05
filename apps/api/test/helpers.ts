@@ -1,7 +1,7 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module.js';
-import { createMerchantRecord } from '../src/modules/merchants/merchant-records.js';
+import { createProjectRecord } from '../src/modules/projects/project-records.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 /** The whole app, as main.ts sets it up, on the test database */
@@ -17,16 +17,16 @@ export async function createApp(): Promise<INestApplication> {
     return app;
 }
 
-/** A merchant with fresh keys; returns the plain secret key, as the create script prints it */
-export async function createMerchant(prisma: PrismaService, webhookUrl: string | null = null) {
-    return createMerchantRecord(prisma, 'Test Cinema', webhookUrl);
+/** A project with fresh keys; returns the plain secret key, as the create script prints it */
+export async function createProject(prisma: PrismaService, webhookUrl: string | null = null) {
+    return createProjectRecord(prisma, 'Test Cinema', webhookUrl);
 }
 
-/** Remove a merchant and everything it owns */
-export async function deleteMerchant(prisma: PrismaService, merchantId: string) {
-    await prisma.webhookEvent.deleteMany({ where: { merchantId } });
-    await prisma.payment.deleteMany({ where: { merchantId } });
-    await prisma.merchant.delete({ where: { id: merchantId } });
+/** Remove a project and everything it owns */
+export async function deleteProject(prisma: PrismaService, projectId: string) {
+    await prisma.webhookEvent.deleteMany({ where: { projectId } });
+    await prisma.payment.deleteMany({ where: { projectId } });
+    await prisma.project.delete({ where: { id: projectId } });
 }
 
 export const paymentBody = {

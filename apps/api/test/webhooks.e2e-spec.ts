@@ -6,7 +6,7 @@ import { MAX_ATTEMPTS } from '../src/modules/webhooks/backoff.js';
 import { verifySignature } from '../src/modules/webhooks/signature.js';
 import { WebhookDeliveryService } from '../src/modules/webhooks/webhook-delivery.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
 
 type Received = { headers: IncomingHttpHeaders; body: string };
 
@@ -15,11 +15,11 @@ describe('Webhooks', () => {
     let prisma: PrismaService;
     let delivery: WebhookDeliveryService;
     let server: Server;
-    let merchantId: string;
+    let projectId: string;
     let webhookSecret: string;
     let key: string;
 
-    /** The merchant's endpoint: records every call and answers with `nextStatus` */
+    /** The project's endpoint: records every call and answers with `nextStatus` */
     const received: Received[] = [];
     let nextStatus = 200;
 
@@ -41,14 +41,14 @@ describe('Webhooks', () => {
         prisma = app.get(PrismaService);
         delivery = app.get(WebhookDeliveryService);
 
-        const merchant = await createMerchant(prisma, `http://127.0.0.1:${port}/payments/webhook`);
-        key = merchant.secretKey;
-        merchantId = merchant.merchant.id;
-        webhookSecret = merchant.merchant.webhookSecret;
+        const project = await createProject(prisma, `http://127.0.0.1:${port}/payments/webhook`);
+        key = project.secretKey;
+        projectId = project.project.id;
+        webhookSecret = project.project.webhookSecret;
     });
 
     afterAll(async () => {
-        await deleteMerchant(prisma, merchantId);
+        await deleteProject(prisma, projectId);
         await app.close();
         await new Promise((resolve) => server.close(resolve));
     });
@@ -57,7 +57,7 @@ describe('Webhooks', () => {
         received.length = 0;
         nextStatus = 200;
         // Only this file's events: other files' events have no reachable URL
-        await prisma.webhookEvent.updateMany({ where: { merchantId: { not: merchantId }, status: 'PENDING' }, data: { status: 'FAILED' } });
+        await prisma.webhookEvent.updateMany({ where: { projectId: { not: projectId }, status: 'PENDING' }, data: { status: 'FAILED' } });
     });
 
     async function paidPayment() {
@@ -66,7 +66,7 @@ describe('Webhooks', () => {
         return body.id as string;
     }
 
-    it('sends a signed payment.succeeded the merchant can verify', async () => {
+    it('sends a signed payment.succeeded the project can verify', async () => {
         const id = await paidPayment();
 
         await delivery.deliverDue();
@@ -83,13 +83,13 @@ describe('Webhooks', () => {
         expect(stored).toMatchObject({ status: 'DELIVERED', attempts: 1, lastStatusCode: 200 });
     });
 
-    it('retries later when the merchant answers with an error', async () => {
+    it('retries later when the project answers with an error', async () => {
         await paidPayment();
         nextStatus = 500;
 
         await delivery.deliverDue();
 
-        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { merchantId }, orderBy: { createdAt: 'desc' } });
+        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { projectId }, orderBy: { createdAt: 'desc' } });
         expect(event).toMatchObject({ status: 'PENDING', attempts: 1, lastStatusCode: 500 });
         expect(event.nextAttemptAt.getTime()).toBeGreaterThan(Date.now() + 5_000);
 
@@ -97,7 +97,7 @@ describe('Webhooks', () => {
         await delivery.deliverDue();
         expect(received).toHaveLength(1);
 
-        // Time passes, the merchant is back
+        // Time passes, the project is back
         nextStatus = 200;
         await prisma.webhookEvent.update({ where: { id: event.id }, data: { nextAttemptAt: new Date(Date.now() - 1000) } });
         await delivery.deliverDue();
@@ -112,7 +112,7 @@ describe('Webhooks', () => {
 
     it('gives up after the last retry', async () => {
         await paidPayment();
-        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { merchantId }, orderBy: { createdAt: 'desc' } });
+        const event = await prisma.webhookEvent.findFirstOrThrow({ where: { projectId }, orderBy: { createdAt: 'desc' } });
         await prisma.webhookEvent.update({ where: { id: event.id }, data: { attempts: MAX_ATTEMPTS - 1 } });
         nextStatus = 503;
 
@@ -135,18 +135,18 @@ describe('Webhooks', () => {
         expect(new Set(received.map((r) => r.headers['fakepay-event-id'])).size).toBe(2);
     });
 
-    it('marks events failed when the merchant has no webhook URL', async () => {
-        const { merchant, secretKey } = await createMerchant(prisma, null);
+    it('marks events failed when the project has no webhook URL', async () => {
+        const { project, secretKey } = await createProject(prisma, null);
         try {
             const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${secretKey}`).send(paymentBody).expect(201);
             await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
 
             await delivery.deliverDue();
 
-            const event = await prisma.webhookEvent.findFirstOrThrow({ where: { merchantId: merchant.id } });
-            expect(event).toMatchObject({ status: 'FAILED', lastError: 'The merchant has no webhook URL' });
+            const event = await prisma.webhookEvent.findFirstOrThrow({ where: { projectId: project.id } });
+            expect(event).toMatchObject({ status: 'FAILED', lastError: 'The project has no webhook URL' });
         } finally {
-            await deleteMerchant(prisma, merchant.id);
+            await deleteProject(prisma, project.id);
         }
     });
 });

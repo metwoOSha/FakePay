@@ -1,50 +1,50 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { newWebhookSecret } from '../merchants/api-keys.js';
-import { createMerchantRecord, rotateMerchantKey, toMerchantJson } from '../merchants/merchant-records.js';
+import { newWebhookSecret } from '../projects/api-keys.js';
+import { createProjectRecord, rotateProjectKey, toProjectJson } from '../projects/project-records.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { CreateMerchantDto, UpdateMerchantDto } from './dto/merchant.dto.js';
+import type { CreateProjectDto, UpdateProjectDto } from './dto/project.dto.js';
 
 @Injectable()
 export class AdminService {
     constructor(private readonly prismaService: PrismaService) {}
 
     async list() {
-        const merchants = await this.prismaService.merchant.findMany({ orderBy: { createdAt: 'asc' } });
-        return merchants.map(toMerchantJson);
+        const projects = await this.prismaService.project.findMany({ orderBy: { createdAt: 'asc' } });
+        return projects.map(toProjectJson);
     }
 
     /** The secret key and webhook secret are in this answer only */
-    async create(dto: CreateMerchantDto) {
-        const { merchant, secretKey } = await createMerchantRecord(this.prismaService, dto.name, dto.webhookUrl ?? null);
-        return { ...toMerchantJson(merchant), secretKey, webhookSecret: merchant.webhookSecret };
+    async create(dto: CreateProjectDto) {
+        const { project, secretKey } = await createProjectRecord(this.prismaService, dto.name, dto.webhookUrl ?? null);
+        return { ...toProjectJson(project), secretKey, webhookSecret: project.webhookSecret };
     }
 
-    async update(id: string, dto: UpdateMerchantDto) {
+    async update(id: string, dto: UpdateProjectDto) {
         await this.get(id);
-        const merchant = await this.prismaService.merchant.update({ where: { id }, data: { name: dto.name, webhookUrl: dto.webhookUrl } });
-        return toMerchantJson(merchant);
+        const project = await this.prismaService.project.update({ where: { id }, data: { name: dto.name, webhookUrl: dto.webhookUrl } });
+        return toProjectJson(project);
     }
 
     async rotateKey(id: string) {
         await this.get(id);
-        const { merchant, secretKey } = await rotateMerchantKey(this.prismaService, id);
-        return { ...toMerchantJson(merchant), secretKey };
+        const { project, secretKey } = await rotateProjectKey(this.prismaService, id);
+        return { ...toProjectJson(project), secretKey };
     }
 
-    /** Webhooks are signed with the new secret from now on; the merchant must update it on their side */
+    /** Webhooks are signed with the new secret from now on; the project must update it on their side */
     async rotateWebhookSecret(id: string) {
         await this.get(id);
-        const merchant = await this.prismaService.merchant.update({ where: { id }, data: { webhookSecret: newWebhookSecret() } });
-        return { ...toMerchantJson(merchant), webhookSecret: merchant.webhookSecret };
+        const project = await this.prismaService.project.update({ where: { id }, data: { webhookSecret: newWebhookSecret() } });
+        return { ...toProjectJson(project), webhookSecret: project.webhookSecret };
     }
 
     private async get(id: string) {
-        const merchant = await this.prismaService.merchant.findUnique({ where: { id } });
+        const project = await this.prismaService.project.findUnique({ where: { id } });
 
-        if (!merchant) {
-            throw new NotFoundException(`Merchant ${id} not found`);
+        if (!project) {
+            throw new NotFoundException(`Project ${id} not found`);
         }
 
-        return merchant;
+        return project;
     }
 }

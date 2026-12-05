@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 /** Name of the header with the signature, like Stripe-Signature */
 export const SIGNATURE_HEADER = 'FakePay-Signature';
 
-/** Signature is HMAC-SHA256 of "<timestamp>.<raw body>" with the merchant's webhook secret */
+/** Signature is HMAC-SHA256 of "<timestamp>.<raw body>" with the project's webhook secret */
 export function sign(secret: string, timestamp: number, body: string): string {
     return createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
 }
@@ -14,7 +14,7 @@ export function signatureHeader(secret: string, body: string, timestamp = Math.f
 }
 
 /**
- * What a merchant does with a webhook: check the signature and that it is fresh.
+ * What a project does with a webhook: check the signature and that it is fresh.
  * Exported so tests (and the README) use the exact same rules.
  */
 export function verifySignature(secret: string, body: string, header: string, toleranceSeconds = 300, now = Date.now()): boolean {

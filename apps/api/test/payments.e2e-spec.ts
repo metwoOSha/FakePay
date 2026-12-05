@@ -2,13 +2,13 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PaymentExpiryService } from '../src/modules/payments/payment-expiry.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { createApp, createMerchant, deleteMerchant, goodCard, paymentBody } from './helpers.js';
+import { createApp, createProject, deleteProject, goodCard, paymentBody } from './helpers.js';
 
 describe('Payments API', () => {
     let app: INestApplication;
     let prisma: PrismaService;
-    let merchantId: string;
-    let otherMerchantId: string;
+    let projectId: string;
+    let otherProjectId: string;
     let key: string;
     let otherKey: string;
 
@@ -18,17 +18,17 @@ describe('Payments API', () => {
         app = await createApp();
         prisma = app.get(PrismaService);
 
-        const merchant = await createMerchant(prisma);
-        const other = await createMerchant(prisma);
-        ({ secretKey: key } = merchant);
+        const project = await createProject(prisma);
+        const other = await createProject(prisma);
+        ({ secretKey: key } = project);
         ({ secretKey: otherKey } = other);
-        merchantId = merchant.merchant.id;
-        otherMerchantId = other.merchant.id;
+        projectId = project.project.id;
+        otherProjectId = other.project.id;
     });
 
     afterAll(async () => {
-        await deleteMerchant(prisma, merchantId);
-        await deleteMerchant(prisma, otherMerchantId);
+        await deleteProject(prisma, projectId);
+        await deleteProject(prisma, otherProjectId);
         await app.close();
     });
 
@@ -67,12 +67,12 @@ describe('Payments API', () => {
 
         const [first, second] = await Promise.all([send(paymentBody), send(paymentBody)]);
         expect(first.body.id).toBe(second.body.id);
-        expect(await prisma.payment.count({ where: { merchantId, idempotencyKey: 'order-42' } })).toBe(1);
+        expect(await prisma.payment.count({ where: { projectId, idempotencyKey: 'order-42' } })).toBe(1);
 
         await send({ ...paymentBody, amount: 1 }).expect(409);
     });
 
-    it("hides other merchants' payments", async () => {
+    it("hides other projects' payments", async () => {
         const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${key}`).send(paymentBody).expect(201);
 
         await api().get(`/v1/payments/${body.id}`).set('Authorization', `Bearer ${key}`).expect(200);
@@ -93,7 +93,7 @@ describe('Payments API', () => {
 
         expect(first.body.status).toBe('refunded');
         expect(second.body.refundedAt).toBe(first.body.refundedAt);
-        expect(await prisma.webhookEvent.count({ where: { merchantId, type: 'payment.refunded' } })).toBe(1);
+        expect(await prisma.webhookEvent.count({ where: { projectId, type: 'payment.refunded' } })).toBe(1);
     });
 
     it('expires unpaid payments that ran out of time', async () => {
@@ -104,7 +104,7 @@ describe('Payments API', () => {
 
         const { body: expired } = await api().get(`/v1/payments/${body.id}`).set('Authorization', `Bearer ${key}`).expect(200);
         expect(expired.status).toBe('expired');
-        expect(await prisma.webhookEvent.count({ where: { merchantId, type: 'payment.expired' } })).toBe(1);
+        expect(await prisma.webhookEvent.count({ where: { projectId, type: 'payment.expired' } })).toBe(1);
 
         await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(409);
     });

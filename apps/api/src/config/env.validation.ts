@@ -23,7 +23,7 @@ export class EnvironmentVariables {
     @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] })
     PUBLIC_URL: string;
 
-    /** Token for the admin API (creating merchants, rotating keys). Long and random. */
+    /** Token for the admin API (creating projects, rotating keys). Long and random. */
     @IsString()
     @MinLength(24)
     ADMIN_TOKEN: string;

@@ -1,6 +1,6 @@
 import type { Payment } from '../../generated/prisma/client.js';
 
-/** A payment as merchants see it in API responses and webhooks */
+/** A payment as projects see it in API responses and webhooks */
 export function toPaymentJson(payment: Payment, publicUrl: string) {
     return {
         id: payment.id,

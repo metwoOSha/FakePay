@@ -17,7 +17,7 @@ a{color:var(--accent)}
 .badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--warn-bg);color:var(--warn-ink)}
 .shell{max-width:920px;margin:16px auto 40px;padding:0 20px;display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:start}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px}
-.merchant{font-size:14px;color:var(--muted);margin:0}
+.project{font-size:14px;color:var(--muted);margin:0}
 .amount{font-size:40px;font-weight:700;letter-spacing:-.02em;margin:4px 0 8px;font-variant-numeric:tabular-nums}
 .desc{margin:0 0 20px}
 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}
@@ -72,7 +72,7 @@ ${script ? `<script>${script}</script>` : ''}
 
 function summary(payment: CheckoutPayment): string {
     return `<section class="panel" aria-label="Order summary">
-<p class="merchant">Pay ${e(payment.merchant.name)}</p>
+<p class="project">Pay ${e(payment.project.name)}</p>
 <p class="amount">${e(money(payment.amount, payment.currency))}</p>
 ${payment.description ? `<p class="desc">${e(payment.description)}</p>` : ''}
 <dl>
@@ -117,14 +117,14 @@ ${field('cvc', 'CVC', '', errors, 'inputmode="numeric" autocomplete="cc-csc" pla
 ${field('name', 'Name on card', values.name, errors, 'autocomplete="cc-name" placeholder="Full name"')}
 <button type="submit">Pay ${e(money(payment.amount, payment.currency))}</button>
 </form>
-<a class="cancel" href="${e(returnUrl(payment.cancelUrl, payment.id))}">Cancel and return to ${e(payment.merchant.name)}</a>
+<a class="cancel" href="${e(returnUrl(payment.cancelUrl, payment.id))}">Cancel and return to ${e(payment.project.name)}</a>
 <div class="cards">
 <p>Test cards. Any future expiry and any CVC.</p>
 <ul>${TEST_CARDS.map((card) => `<li><button type="button" class="use" data-number="${groupDigits(card.number)}" aria-label="Use ${groupDigits(card.number)}: ${e(card.result)}">${groupDigits(card.number)}</button><span>${e(card.result)}</span></li>`).join('')}</ul>
 </div>
 </section>`;
 
-    return page(`Pay ${payment.merchant.name}`, `<main class="shell">${summary(payment)}${form}</main>`, FORM_SCRIPT);
+    return page(`Pay ${payment.project.name}`, `<main class="shell">${summary(payment)}${form}</main>`, FORM_SCRIPT);
 }
 
 export function statusPage(payment: CheckoutPayment): string {
@@ -133,20 +133,20 @@ export function statusPage(payment: CheckoutPayment): string {
     const content = {
         SUCCEEDED: {
             title: 'Payment complete',
-            text: `${money(payment.amount, payment.currency)} paid to ${payment.merchant.name}.`,
-            link: back(payment.successUrl, `Return to ${payment.merchant.name}`),
+            text: `${money(payment.amount, payment.currency)} paid to ${payment.project.name}.`,
+            link: back(payment.successUrl, `Return to ${payment.project.name}`),
             ok: true,
         },
         REFUNDED: {
             title: 'Payment refunded',
             text: `${money(payment.amount, payment.currency)} was returned to your card.`,
-            link: back(payment.cancelUrl, `Return to ${payment.merchant.name}`),
+            link: back(payment.cancelUrl, `Return to ${payment.project.name}`),
             ok: false,
         },
         EXPIRED: {
             title: 'This payment has expired',
-            text: 'The time to pay ran out. Start again on the merchant’s site.',
-            link: back(payment.cancelUrl, `Return to ${payment.merchant.name}`),
+            text: 'The time to pay ran out. Start again on the project’s site.',
+            link: back(payment.cancelUrl, `Return to ${payment.project.name}`),
             ok: false,
         },
         PENDING: { title: 'Payment pending', text: '', link: '', ok: false },
@@ -161,6 +161,6 @@ export function statusPage(payment: CheckoutPayment): string {
 export function notFoundPage(): string {
     return page(
         'Payment not found',
-        '<main class="shell"><section class="panel status"><h1>Payment not found</h1><p>Check the link, or start again on the merchant’s site.</p></section></main>'
+        '<main class="shell"><section class="panel status"><h1>Payment not found</h1><p>Check the link, or start again on the project’s site.</p></section></main>'
     );
 }

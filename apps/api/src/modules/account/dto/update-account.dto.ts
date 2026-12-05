@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsUrl, ValidateIf } from 'class-validator';
-import { WEBHOOK_URL_OPTIONS } from '../../admin/dto/merchant.dto.js';
+import { WEBHOOK_URL_OPTIONS } from '../../admin/dto/project.dto.js';
 
 export class UpdateAccountDto {
     @ApiProperty({ example: 'https://api.example.com/payments/webhook', nullable: true, description: 'null turns webhooks off' })

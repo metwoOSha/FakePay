@@ -3,7 +3,7 @@ import { IsOptional, IsString, IsUrl, Length, ValidateIf } from 'class-validator
 
 export const WEBHOOK_URL_OPTIONS = { require_tld: false, require_protocol: true, protocols: ['http', 'https'] };
 
-export class CreateMerchantDto {
+export class CreateProjectDto {
     @ApiProperty({ example: 'Ticketember' })
     @IsString()
     @Length(1, 100)
@@ -15,7 +15,7 @@ export class CreateMerchantDto {
     webhookUrl?: string;
 }
 
-export class UpdateMerchantDto {
+export class UpdateProjectDto {
     @ApiPropertyOptional({ example: 'Ticketember' })
     @IsOptional()
     @IsString()
@@ -23,7 +23,7 @@ export class UpdateMerchantDto {
     name?: string;
 
     @ApiPropertyOptional({ example: 'https://api.example.com/payments/webhook', nullable: true, description: 'null turns webhooks off' })
-    @ValidateIf((dto: UpdateMerchantDto) => dto.webhookUrl !== undefined && dto.webhookUrl !== null)
+    @ValidateIf((dto: UpdateProjectDto) => dto.webhookUrl !== undefined && dto.webhookUrl !== null)
     @IsUrl(WEBHOOK_URL_OPTIONS)
     webhookUrl?: string | null;
 }

@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Merchant, Prisma, WebhookStatus } from '../../generated/prisma/client.js';
+import type { Project, Prisma, WebhookStatus } from '../../generated/prisma/client.js';
 import { pageWindow, toPage } from '../../common/utils/pagination.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { recordTestEvent } from '../webhooks/events.js';
@@ -10,9 +10,9 @@ import { toEventJson } from './event.presenter.js';
 export class EventsService {
     constructor(private readonly prismaService: PrismaService) {}
 
-    async list(merchant: Merchant, query: ListEventsQueryDto) {
+    async list(project: Project, query: ListEventsQueryDto) {
         const where: Prisma.WebhookEventWhereInput = {
-            merchantId: merchant.id,
+            projectId: project.id,
             type: query.type,
             status: query.delivery?.toUpperCase() as WebhookStatus | undefined,
         };
@@ -26,21 +26,21 @@ export class EventsService {
     }
 
     /** Events of one payment, oldest first */
-    async listForPayment(merchant: Merchant, paymentId: string) {
+    async listForPayment(project: Project, paymentId: string) {
         const events = await this.prismaService.webhookEvent.findMany({
-            where: { merchantId: merchant.id, payload: { path: ['data', 'payment', 'id'], equals: paymentId } },
+            where: { projectId: project.id, payload: { path: ['data', 'payment', 'id'], equals: paymentId } },
             orderBy: { createdAt: 'asc' },
         });
         return events.map(toEventJson);
     }
 
-    async findOne(merchant: Merchant, id: string) {
-        return toEventJson(await this.getOwn(merchant, id));
+    async findOne(project: Project, id: string) {
+        return toEventJson(await this.getOwn(project, id));
     }
 
     /** Send an event again from the first try, e.g. after fixing the webhook endpoint */
-    async resend(merchant: Merchant, id: string) {
-        await this.getOwn(merchant, id);
+    async resend(project: Project, id: string) {
+        await this.getOwn(project, id);
 
         const event = await this.prismaService.webhookEvent.update({
             where: { id },
@@ -50,12 +50,12 @@ export class EventsService {
         return toEventJson(event);
     }
 
-    async sendTest(merchant: Merchant) {
-        return toEventJson(await recordTestEvent(this.prismaService, merchant.id));
+    async sendTest(project: Project) {
+        return toEventJson(await recordTestEvent(this.prismaService, project.id));
     }
 
-    private async getOwn(merchant: Merchant, id: string) {
-        const event = await this.prismaService.webhookEvent.findFirst({ where: { id, merchantId: merchant.id } });
+    private async getOwn(project: Project, id: string) {
+        const event = await this.prismaService.webhookEvent.findFirst({ where: { id, projectId: project.id } });
 
         if (!event) {
             throw new NotFoundException(`Event ${id} not found`);
