@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import CodeBlock, { Key, Line, Str } from '@/components/CodeBlock/CodeBlock';
 import Notice from '@/components/Notice/Notice';
+import PageContainer from '@/components/PageContainer/PageContainer';
 import { LINKS } from '@/config/links';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import cls from './Docs.module.css';
@@ -70,7 +71,7 @@ export default function Docs() {
     const active = useActiveSection(SECTION_IDS);
 
     return (
-        <div className={cls.layout}>
+        <PageContainer className={cls.layout}>
             <aside className={cls.sideCol}>
                 <nav className={cls.side} aria-label="Docs">
                     <div className={cls.group}>
@@ -244,6 +245,6 @@ export default function Docs() {
                     ))}
                 </nav>
             </aside>
-        </div>
+        </PageContainer>
     );
 }

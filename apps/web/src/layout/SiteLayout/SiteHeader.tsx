@@ -4,6 +4,7 @@ import { NavLink } from 'react-router';
 import Button from '@/components/Button/Button';
 import Icon from '@/components/Icon/Icon';
 import Logo from '@/components/Logo/Logo';
+import PageContainer from '@/components/PageContainer/PageContainer';
 import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
 import { LINKS } from '@/config/links';
 import { useMe } from '@/hooks/useAuth';
@@ -24,7 +25,7 @@ export default function SiteHeader() {
     const [open, setOpen] = useState(false);
     return (
         <header className={cls.header}>
-            <div className={clsx(cls.wrap, cls.bar)}>
+            <PageContainer className={cls.bar}>
                 <Logo />
                 <nav className={clsx(cls.nav, cls.hideMd)} aria-label="Main">
                     <NavItems />
@@ -56,7 +57,7 @@ export default function SiteHeader() {
                         <Icon name={open ? 'close' : 'menu'} />
                     </button>
                 </div>
-            </div>
+            </PageContainer>
             {open && (
                 // Any link inside closes the menu
                 // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions

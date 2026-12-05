@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Button from '@/components/Button/Button';
 import CodeBlock, { Comment, Key, Line, Str } from '@/components/CodeBlock/CodeBlock';
 import Icon, { type IconName } from '@/components/Icon/Icon';
+import PageContainer from '@/components/PageContainer/PageContainer';
 import { LINKS } from '@/config/links';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import DemoCard from './DemoCard';
@@ -156,7 +157,7 @@ export default function Landing() {
 
     return (
         <main id="main">
-            <section aria-labelledby="hero-title" className={clsx(cls.wrap, cls.hero)}>
+            <PageContainer as="section" aria-labelledby="hero-title" className={cls.hero}>
                 <div className={cls.heroText}>
                     <h1 id="hero-title" className={cls.h1}>
                         Real payment flow.
@@ -179,10 +180,10 @@ export default function Landing() {
                     </p>
                 </div>
                 <DemoCard />
-            </section>
+            </PageContainer>
 
             <section aria-labelledby="flow-title" className={cls.band}>
-                <div className={clsx(cls.wrap, cls.pad)}>
+                <PageContainer className={cls.pad}>
                     <div className={cls.sectionHead}>
                         <h2 id="flow-title" className={cls.h2}>
                             How a payment travels
@@ -204,11 +205,11 @@ export default function Landing() {
                             </li>
                         ))}
                     </ol>
-                </div>
+                </PageContainer>
             </section>
 
             <section aria-labelledby="inside-title" className={cls.surfaceBand}>
-                <div className={clsx(cls.wrap, cls.pad, cls.side)}>
+                <PageContainer className={clsx(cls.pad, cls.side)}>
                     <div className={cls.sideHead}>
                         <h2 id="inside-title" className={cls.h2}>
                             What a real provider has, minus the money
@@ -231,10 +232,10 @@ export default function Landing() {
                             </li>
                         ))}
                     </ul>
-                </div>
+                </PageContainer>
             </section>
 
-            <section aria-labelledby="connect-title" className={clsx(cls.wrap, cls.pad, cls.connect)}>
+            <PageContainer as="section" aria-labelledby="connect-title" className={clsx(cls.pad, cls.connect)}>
                 <div className={cls.connectText}>
                     <h2 id="connect-title" className={cls.h2}>
                         Connect any project in an evening
@@ -280,10 +281,10 @@ export default function Landing() {
                         </CodeBlock>
                     </div>
                 </div>
-            </section>
+            </PageContainer>
 
             <section aria-labelledby="faq-title" className={cls.band}>
-                <div className={clsx(cls.wrap, cls.pad, cls.side)}>
+                <PageContainer className={clsx(cls.pad, cls.side)}>
                     <h2 id="faq-title" className={cls.h2}>
                         Questions
                     </h2>
@@ -298,10 +299,10 @@ export default function Landing() {
                             </details>
                         ))}
                     </div>
-                </div>
+                </PageContainer>
             </section>
 
-            <section aria-labelledby="cta-title" className={clsx(cls.wrap, cls.ctaWrap)}>
+            <PageContainer as="section" aria-labelledby="cta-title" className={cls.ctaWrap}>
                 <div className={cls.cta}>
                     <div className={cls.ctaGlow} aria-hidden="true" />
                     <div className={cls.ctaText}>
@@ -314,7 +315,7 @@ export default function Landing() {
                         Create a project
                     </Button>
                 </div>
-            </section>
+            </PageContainer>
         </main>
     );
 }

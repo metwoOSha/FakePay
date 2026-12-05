@@ -1,8 +1,6 @@
 .layout {
     display: grid;
-    grid-template-columns: 272px minmax(0, 1fr) 220px;
-    max-width: 1360px;
-    margin: 0 auto;
+    grid-template-columns: 220px minmax(0, 1fr) 200px;
 }
 
 /* Left: docs navigation */
@@ -12,7 +10,7 @@
     align-self: start;
     max-height: calc(100vh - 72px);
     overflow-y: auto;
-    padding: 28px 20px 40px 24px;
+    padding: 32px 24px 40px 0;
     border-right: 1px solid var(--color-line-soft);
 }
 
@@ -37,7 +35,7 @@
 .side a {
     display: flex;
     align-items: center;
-    min-height: 34px;
+    min-height: 36px;
     padding: 0 12px;
     border-radius: var(--radius-control);
     color: var(--color-text-muted);
@@ -59,9 +57,7 @@
 /* Middle: the page */
 .main {
     min-width: 0;
-    max-width: 760px;
-    padding: 40px 56px 96px;
-    box-sizing: content-box;
+    padding: 40px 48px 96px;
 }
 
 .main p {
@@ -177,7 +173,7 @@
     position: sticky;
     top: 72px;
     align-self: start;
-    padding: 44px 24px 40px 8px;
+    padding: 44px 0 40px;
 }
 
 .toc {
@@ -208,7 +204,7 @@
 
 @media (max-width: 1180px) {
     .layout {
-        grid-template-columns: 240px minmax(0, 1fr);
+        grid-template-columns: 220px minmax(0, 1fr);
     }
 
     .tocCol {
@@ -226,7 +222,7 @@
     }
 
     .main {
-        padding: 24px 20px 64px;
+        padding: 24px 0 64px;
     }
 
     .h1 {
