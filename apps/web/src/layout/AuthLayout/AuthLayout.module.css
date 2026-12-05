@@ -1,0 +1,125 @@
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+}
+
+.main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 32px 64px;
+}
+
+.form {
+    width: 100%;
+    max-width: 400px;
+    animation: rise 0.6s var(--ease-out) both;
+}
+
+/* The card side is the same dark panel in both themes */
+.side {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+    padding: var(--space-7);
+    border-left: 1px solid var(--color-line-soft);
+    background: var(--color-panel);
+}
+
+.glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(closest-side at 50% 45%, var(--color-glow), transparent);
+    pointer-events: none;
+}
+
+.art {
+    position: relative;
+    margin-right: var(--space-7);
+    perspective: 1100px;
+}
+
+.art > * {
+    transform: rotateY(-16deg) rotateX(8deg) rotateZ(-2deg);
+}
+
+.points {
+    position: relative;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: #d2d2d8;
+    font-size: 15px;
+}
+
+.points li {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+}
+
+.tick {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgb(139 118 255 / 0.22);
+    color: #c9beff;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .side {
+        display: none;
+    }
+}
+
+@media (max-width: 520px) {
+    .top {
+        padding: 16px 20px;
+    }
+
+    .main {
+        align-items: flex-start;
+        padding: 24px 20px 40px;
+    }
+}
