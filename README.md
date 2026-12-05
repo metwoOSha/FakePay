@@ -29,15 +29,21 @@ Trust the webhook, not the redirect: the buyer can close the tab before the redi
 
 ## Run it
 
-One repository, one folder per app: `apps/api` is the NestJS server. Commands run from the root.
+One repository, one folder per app: `apps/api` is the NestJS server, `apps/web` the React site (landing, docs,
+dashboard, checkout). Commands run from the root.
 
 ```bash
 docker compose up -d                 # Postgres on localhost:5435 (fakepay and fakepay_test), Mailpit on localhost:8025
 npm install                          # installs every app in apps/
 cp apps/api/.env.example apps/api/.env   # fill in the values below
 npm run migrate:deploy -w @fakepay/api
-npm run dev:api                      # http://localhost:4000
+npm run dev:api                      # API on http://localhost:4000
+npm run dev:web                      # site on http://localhost:5173, sends /api, /v1, /admin to the API
 ```
+
+While working on the site, set `PUBLIC_URL=http://localhost:5173`: that's the address you open, so the login cookie,
+the Origin check, checkout links and reset links all point at Vite. In production one server does both: the API serves
+the built site (`npm run build`), so `PUBLIC_URL` is that server's address.
 
 | Variable | What it is |
 |---|---|
@@ -57,7 +63,8 @@ Random values: `node -e "console.log(require('crypto').randomBytes(32).toString(
 | `/v1/*` | API for your server, with the secret key |
 | `/api/*` | API for FakePay's own web app: accounts, dashboard, checkout. Session cookie, same site only |
 | `/admin/*` | Admin API, with `ADMIN_TOKEN` |
-| `/checkout/:id` | Checkout page buyers see (the web app) |
+| `/checkout/:id` | Checkout page buyers see |
+| Anything else | The site: landing, docs, log in, dashboard |
 
 Emails sent locally (password resets) show up in Mailpit: http://localhost:8025.
 
@@ -68,7 +75,7 @@ docker build -t fakepay .
 docker run -p 4000:4000 --env-file apps/api/.env fakepay
 ```
 
-The container applies new migrations on start, then runs the server. Any host with a free Postgres works,
+The image has the API and the built site. The container applies new migrations on start, then runs the server. Any host with a free Postgres works,
 for example Render or Koyeb for the app and Neon for the database.
 
 ## Connect a project
@@ -219,11 +226,13 @@ and the project's keys.
 ```bash
 npm test             # unit tests
 npm run test:e2e     # end-to-end tests, need `docker compose up -d`
-npm run lint
+npm run lint         # both apps
+npm run build        # both apps; the API serves apps/web/dist when it exists
 ```
 
 ## How it works inside
 
+- The site is React with Vite, React Router and React Query. The API serves its build: one address, one container.
 - NestJS, Prisma and Postgres. No Redis: webhooks wait in a `webhook_events` table (an outbox) and a loop sends them.
 - An event is saved in the same transaction as the change it describes, so there is never a paid payment without its event.
 - The delivery and expiry loops claim rows with `FOR UPDATE SKIP LOCKED`, so several FakePay instances can run without sending one event twice.
