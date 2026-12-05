@@ -1,5 +1,5 @@
 import { plainToInstance } from 'class-transformer';
-import { IsEnum, IsInt, IsNotEmpty, IsString, IsUrl, Max, Min, MinLength, validateSync } from 'class-validator';
+import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, IsUrl, Max, Min, MinLength, validateSync } from 'class-validator';
 
 export enum NodeEnv {
     Development = 'development',
@@ -32,6 +32,15 @@ export class EnvironmentVariables {
     @IsString()
     @MinLength(32)
     SESSION_SECRET: string;
+
+    /** Where emails go out. Empty: they are only written to the log. */
+    @IsOptional()
+    @IsUrl({ require_tld: false, require_protocol: true, protocols: ['smtp', 'smtps'] })
+    SMTP_URL?: string;
+
+    @IsOptional()
+    @IsString()
+    MAIL_FROM?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
