@@ -75,8 +75,26 @@ docker build -t fakepay .
 docker run -p 4000:4000 --env-file apps/api/.env fakepay
 ```
 
-The image has the API and the built site. The container applies new migrations on start, then runs the server. Any host with a free Postgres works,
-for example Render or Koyeb for the app and Neon for the database.
+The image has only the API. The container applies new migrations on start, then runs the server.
+Locally `npm run build` and `npm run start:prod -w @fakepay/api` serve the built site from the API too.
+
+## Deploy
+
+Free setup: the site on Vercel, the API on Render, the database on Neon, emails through Resend.
+The site forwards `/api` and `/v1` to Render (`apps/web/vercel.json`), so for the browser everything is one address:
+the login cookie and the Origin check work as they do locally.
+
+1. **Neon.** Create a project and copy the connection string (the direct one, not `-pooler`), with `?sslmode=require`.
+2. **Resend.** Create an API key. Without your own domain, Resend sends only to your own email, which is enough for a demo:
+   `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`, `MAIL_FROM=FakePay <onboarding@resend.dev>`.
+3. **Render.** New → Blueprint → this repo. It reads `render.yaml` and asks for `DATABASE_URL`, `PUBLIC_URL`, `SMTP_URL` and `MAIL_FROM`;
+   `ADMIN_TOKEN` is generated (see it in the service's Environment). Keep the service name `fakepay-api`: the site forwards to
+   `https://fakepay-api.onrender.com`. If Render gives another address, change it in `apps/web/vercel.json`.
+4. **Vercel.** New project → this repo → Root Directory `apps/web`. Vite is detected, nothing else to set.
+5. Put the Vercel address (e.g. `https://fakepay.vercel.app`) into Render's `PUBLIC_URL`: checkout and reset links point there.
+
+Both deploy from `main` on their own: Render after the GitHub CI passes, and only when `apps/api` changed; Vercel only when `apps/web` changed.
+The free Render service sleeps after 15 minutes without requests, so the first API call after a pause takes about a minute.
 
 ## Connect a project
 
@@ -232,7 +250,7 @@ npm run build        # both apps; the API serves apps/web/dist when it exists
 
 ## How it works inside
 
-- The site is React with Vite, React Router and React Query. The API serves its build: one address, one container.
+- The site is React with Vite, React Router and React Query, deployed on Vercel. Vercel forwards the API paths to Render.
 - NestJS, Prisma and Postgres. No Redis: webhooks wait in a `webhook_events` table (an outbox) and a loop sends them.
 - An event is saved in the same transaction as the change it describes, so there is never a paid payment without its event.
 - The delivery and expiry loops claim rows with `FOR UPDATE SKIP LOCKED`, so several FakePay instances can run without sending one event twice.
