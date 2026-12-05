@@ -1,0 +1,54 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import type { User } from '../../generated/prisma/client.js';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { SameOriginGuard } from '../../common/guards/same-origin.guard.js';
+import { SessionGuard } from '../../common/guards/session.guard.js';
+import { readCookie } from '../../common/utils/cookies.js';
+import { type AppConfig, appConfig } from '../../config/index.js';
+import { AuthService, toUserJson } from './auth.service.js';
+import { LoginDto } from './dto/login.dto.js';
+import { SignupDto } from './dto/signup.dto.js';
+import { SESSION_COOKIE, sessionCookieOptions } from './session-cookie.js';
+
+/** Accounts for the dashboard. The browser keeps the login in an HttpOnly cookie. */
+@ApiExcludeController()
+@UseGuards(SameOriginGuard)
+@Controller('api/auth')
+export class AuthController {
+    constructor(
+        private readonly authService: AuthService,
+        @Inject(appConfig.KEY) private readonly config: AppConfig
+    ) {}
+
+    @Post('signup')
+    async signup(@Body() dto: SignupDto, @Res({ passthrough: true }) res: Response) {
+        const { user, token } = await this.authService.signup(dto);
+        res.cookie(SESSION_COOKIE, token, sessionCookieOptions(this.config.publicUrl));
+        return user;
+    }
+
+    @Post('login')
+    @HttpCode(HttpStatus.OK)
+    async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+        const { user, token } = await this.authService.login(dto);
+        res.cookie(SESSION_COOKIE, token, sessionCookieOptions(this.config.publicUrl));
+        return user;
+    }
+
+    @Post('logout')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+        const token = readCookie(req.headers.cookie, SESSION_COOKIE);
+        if (token) await this.authService.logout(token);
+
+        res.clearCookie(SESSION_COOKIE, { path: '/' });
+    }
+
+    @Get('me')
+    @UseGuards(SessionGuard)
+    me(@CurrentUser() user: User) {
+        return toUserJson(user);
+    }
+}

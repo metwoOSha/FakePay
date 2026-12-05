@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+export { readCookie } from '../../common/utils/cookies.js';
+
 export const SESSION_COOKIE = 'fp_session';
 export const SESSION_TTL_SECONDS = 8 * 60 * 60;
 
@@ -30,13 +32,4 @@ export function verifySession(secret: string, value: string, apiKeyHash: string,
     const expected = Buffer.from(signature(secret, projectId, expires, apiKeyHash));
     const given = Buffer.from(received);
     return expected.length === given.length && timingSafeEqual(expected, given);
-}
-
-/** Read one cookie from the Cookie header, without a cookie-parser dependency */
-export function readCookie(header: string | undefined, name: string): string | undefined {
-    for (const part of (header ?? '').split(';')) {
-        const [key, ...rest] = part.trim().split('=');
-        if (key === name) return decodeURIComponent(rest.join('='));
-    }
-    return undefined;
 }

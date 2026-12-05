@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { appConfig, databaseConfig, mailConfig, validateEnv } from './config/index.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { WebhooksModule } from './modules/webhooks/webhooks.module.js';
@@ -21,6 +22,7 @@ import { HomeController } from './home.controller.js';
         }),
         PrismaModule,
         MailModule,
+        AuthModule,
         PaymentsModule,
         CheckoutModule,
         WebhooksModule,
