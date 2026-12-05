@@ -1,11 +1,11 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOperation } from '@nestjs/swagger';
 import { AdminTokenGuard } from './admin-token.guard.js';
 import { AdminService } from './admin.service.js';
 import { CreateProjectForUserDto, UpdateProjectDto } from './dto/project.dto.js';
 
-@ApiTags('admin')
-@ApiBearerAuth()
+/** Ours only: not in the API reference, which is for projects. The admin API is described in the README. */
+@ApiExcludeController()
 @UseGuards(AdminTokenGuard)
 @Controller('admin/projects')
 export class AdminController {
