@@ -1,0 +1,45 @@
+.avatar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-small);
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.md {
+    width: 32px;
+    height: 32px;
+}
+
+.sm {
+    width: 26px;
+    height: 26px;
+    font-size: var(--text-small);
+}
+
+.inverse {
+    background: var(--color-inverse);
+    color: var(--color-on-inverse);
+}
+
+.pink {
+    background: #e0457b;
+}
+
+.green {
+    background: #1f8a5b;
+}
+
+.orange {
+    background: #c2620e;
+}
+
+.blue {
+    background: #2f6fde;
+}
+
+.violet {
+    background: #7a4ff0;
+}

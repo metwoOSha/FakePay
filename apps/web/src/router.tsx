@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import ForgotForm from '@/base/auth/ForgotForm';
 import ForgotSent from '@/base/auth/ForgotSent';
 import LoginForm from '@/base/auth/LoginForm';
@@ -7,7 +7,12 @@ import SignupForm from '@/base/auth/SignupForm';
 import Docs from '@/base/site/Docs/Docs';
 import Landing from '@/base/site/Landing/Landing';
 import NotFound from '@/base/site/NotFound/NotFound';
+import DashboardHome from '@/base/dashboard/Home/DashboardHome';
+import ProjectsPage from '@/base/dashboard/Projects/ProjectsPage';
+import AccountLayout from '@/layout/AccountLayout/AccountLayout';
 import AuthLayout from '@/layout/AuthLayout/AuthLayout';
+import DashboardLayout from '@/layout/DashboardLayout/DashboardLayout';
+import RequireAuth from '@/layout/RequireAuth/RequireAuth';
 import SiteLayout from '@/layout/SiteLayout/SiteLayout';
 
 export const router = createBrowserRouter([
@@ -19,6 +24,18 @@ export const router = createBrowserRouter([
             { path: '/forgot-password', element: <ForgotForm /> },
             { path: '/forgot-password/sent', element: <ForgotSent /> },
             { path: '/reset-password', element: <ResetForm /> },
+        ],
+    },
+    {
+        element: <RequireAuth />,
+        children: [
+            { path: '/dashboard', element: <DashboardHome /> },
+            { element: <AccountLayout />, children: [{ path: '/projects', element: <ProjectsPage /> }] },
+            {
+                path: '/projects/:projectId',
+                element: <DashboardLayout />,
+                children: [{ index: true, element: <Navigate to="payments" replace /> }],
+            },
         ],
     },
     {
