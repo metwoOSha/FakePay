@@ -108,4 +108,32 @@ describe('Payments API', () => {
 
         await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(409);
     });
+
+    it('expires an unpaid payment when the project asks, once', async () => {
+        const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${key}`).send(paymentBody).expect(201);
+        const expire = (secretKey = key) => api().post(`/v1/payments/${body.id}/expire`).set('Authorization', `Bearer ${secretKey}`);
+
+        await expire(otherKey).expect(404);
+
+        const first = await expire().expect(200);
+        const second = await expire().expect(200);
+
+        expect(first.body.status).toBe('expired');
+        expect(second.body.expiresAt).toBe(first.body.expiresAt);
+        expect(
+            await prisma.webhookEvent.count({
+                where: { projectId, type: 'payment.expired', payload: { path: ['data', 'payment', 'id'], equals: body.id } },
+            })
+        ).toBe(1);
+
+        await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(409);
+    });
+
+    it('does not expire a paid payment', async () => {
+        const { body } = await api().post('/v1/payments').set('Authorization', `Bearer ${key}`).send(paymentBody).expect(201);
+        await api().post(`/checkout/${body.id}`).type('form').send(goodCard).expect(303);
+
+        const { body: error } = await api().post(`/v1/payments/${body.id}/expire`).set('Authorization', `Bearer ${key}`).expect(409);
+        expect(error.message).toBe('A succeeded payment can not be expired');
+    });
 });
