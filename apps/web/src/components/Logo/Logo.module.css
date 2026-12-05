@@ -1,0 +1,17 @@
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.name {
+    font-weight: 700;
+    font-size: 20px;
+}
+
+.sm .name {
+    font-size: 18px;
+    font-weight: 600;
+}
