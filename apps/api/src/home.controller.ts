@@ -6,6 +6,10 @@ import { ApiExcludeController } from '@nestjs/swagger';
 export class HomeController {
     @Get()
     home() {
-        return { name: 'FakePay', description: 'A fake payment provider for test payments. No real money.', docs: '/docs' };
+        return {
+            name: 'FakePay',
+            description: 'A fake payment provider for test payments. No real money.',
+            apiReference: '/api-reference',
+        };
     }
 }

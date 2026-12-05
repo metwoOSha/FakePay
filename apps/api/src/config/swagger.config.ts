@@ -9,5 +9,6 @@ export function setupSwagger(app: INestApplication): void {
         .addBearerAuth({ type: 'http', scheme: 'bearer', description: 'Secret API key, sk_test_…' })
         .build();
     const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('docs', app, document);
+    // /docs is the docs page of the web app
+    SwaggerModule.setup('api-reference', app, document);
 }
