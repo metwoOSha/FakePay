@@ -1,5 +1,5 @@
 node_modules/
-/dist
+dist/
 *.tsbuildinfo
 
 .env
@@ -8,13 +8,13 @@ node_modules/
 
 *.log
 
-/coverage
+coverage/
 
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 
-/src/generated/prisma
+apps/api/src/generated/prisma
 
 .claude
