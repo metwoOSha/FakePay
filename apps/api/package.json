@@ -1,7 +1,7 @@
 {
-    "name": "fakepay",
+    "name": "@fakepay/api",
     "version": "0.1.0",
-    "description": "A fake payment provider that behaves like a real one: API keys, hosted checkout, test cards, signed webhooks with retries, refunds. No real money.",
+    "description": "FakePay API: payments, checkout, webhooks and the dashboard API.",
     "private": true,
     "license": "UNLICENSED",
     "type": "module",
