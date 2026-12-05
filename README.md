@@ -44,7 +44,6 @@ npm run dev:api                      # http://localhost:4000
 | `DATABASE_URL` | Postgres for FakePay only. Locally: `postgresql://postgres:postgres@localhost:5435/fakepay` |
 | `PUBLIC_URL` | Address buyers open in the browser, e.g. `https://fakepay.onrender.com` |
 | `ADMIN_TOKEN` | Token for the admin API, at least 24 random characters |
-| `SESSION_SECRET` | Signs dashboard logins, at least 32 random characters |
 | `PORT` | Default `4000` |
 
 Random values: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.

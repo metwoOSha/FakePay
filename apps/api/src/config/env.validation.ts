@@ -28,11 +28,6 @@ export class EnvironmentVariables {
     @MinLength(24)
     ADMIN_TOKEN: string;
 
-    /** Signs dashboard login cookies. Long and random. */
-    @IsString()
-    @MinLength(32)
-    SESSION_SECRET: string;
-
     /** Where emails go out. Empty: they are only written to the log. */
     @IsOptional()
     @IsUrl({ require_tld: false, require_protocol: true, protocols: ['smtp', 'smtps'] })
