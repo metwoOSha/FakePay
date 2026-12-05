@@ -1,0 +1,34 @@
+# Render Blueprint for the API: New → Blueprint → this repo.
+# The site is on Vercel and forwards /api and /v1 here, so PUBLIC_URL is the Vercel address.
+services:
+    - type: web
+      name: fakepay-api
+      runtime: docker
+      plan: free
+      region: frankfurt
+      branch: main
+      dockerfilePath: ./Dockerfile
+      dockerContext: .
+      healthCheckPath: /api/health
+      # Deploys only after the GitHub CI passed
+      autoDeployTrigger: checksPass
+      buildFilter:
+          paths:
+              - apps/api/**
+              - package.json
+              - package-lock.json
+              - Dockerfile
+      envVars:
+          - key: DATABASE_URL
+            sync: false
+          - key: PUBLIC_URL
+            sync: false
+          - key: SMTP_URL
+            sync: false
+          - key: MAIL_FROM
+            sync: false
+          - key: ADMIN_TOKEN
+            generateValue: true
+          # Vercel's proxy and Render's
+          - key: TRUST_PROXY_HOPS
+            value: '2'
