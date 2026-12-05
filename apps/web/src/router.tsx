@@ -8,6 +8,7 @@ import Docs from '@/base/site/Docs/Docs';
 import Landing from '@/base/site/Landing/Landing';
 import NotFound from '@/base/site/NotFound/NotFound';
 import DashboardHome from '@/base/dashboard/Home/DashboardHome';
+import PaymentPage from '@/base/dashboard/Payment/PaymentPage';
 import PaymentsPage from '@/base/dashboard/Payments/PaymentsPage';
 import ProjectsPage from '@/base/dashboard/Projects/ProjectsPage';
 import AccountLayout from '@/layout/AccountLayout/AccountLayout';
@@ -38,6 +39,7 @@ export const router = createBrowserRouter([
                 children: [
                     { index: true, element: <Navigate to="payments" replace /> },
                     { path: 'payments', element: <PaymentsPage /> },
+                    { path: 'payments/:paymentId', element: <PaymentPage /> },
                 ],
             },
         ],
