@@ -1,0 +1,113 @@
+.card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border-radius: 22px;
+    background: var(--card-bg);
+    color: #ffffff;
+    box-shadow: var(--shadow-card);
+}
+
+.lg {
+    width: 420px;
+    height: 265px;
+    padding: 26px 28px;
+}
+
+.md {
+    width: 330px;
+    height: 208px;
+    padding: 22px 24px;
+    border-radius: 20px;
+}
+
+.watermark {
+    position: absolute;
+    right: -70px;
+    bottom: -110px;
+    width: 300px;
+    height: 300px;
+    opacity: 0.13;
+}
+
+.md .watermark {
+    right: -60px;
+    bottom: -95px;
+    width: 260px;
+    height: 260px;
+}
+
+.top {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 700;
+}
+
+.brand {
+    min-height: 24px;
+    font-weight: 800;
+    font-style: italic;
+    font-size: 18px;
+    letter-spacing: 0.02em;
+}
+
+.chip {
+    position: relative;
+    margin-top: 26px;
+    width: 46px;
+    height: 34px;
+    border-radius: var(--radius-small);
+    background: linear-gradient(135deg, #f5e7b8, #c9a95c);
+}
+
+.md .chip {
+    margin-top: 22px;
+    width: 40px;
+    height: 30px;
+}
+
+.number {
+    position: relative;
+    margin-top: auto;
+    font-family: var(--font-mono);
+    font-size: 24px;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.md .number {
+    font-size: 20px;
+}
+
+.bottom {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    font-size: var(--text-tiny);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.92;
+}
+
+@media (max-width: 640px) {
+    .lg {
+        width: 330px;
+        height: 208px;
+        padding: 20px 22px;
+    }
+
+    .lg .number {
+        font-size: 20px;
+    }
+}
