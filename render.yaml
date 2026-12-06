@@ -23,7 +23,8 @@ services:
             sync: false
           - key: PUBLIC_URL
             sync: false
-          - key: SMTP_URL
+          # Over HTTPS: free Render blocks SMTP ports
+          - key: RESEND_API_KEY
             sync: false
           - key: MAIL_FROM
             sync: false
