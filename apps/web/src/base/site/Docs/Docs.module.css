@@ -188,19 +188,45 @@
     font-weight: 600;
 }
 
-.toc a {
+.tocList {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-left: 2px solid var(--color-line);
+}
+
+/* Slides along the line to the current section */
+.tocMarker {
+    position: absolute;
+    left: -2px;
+    top: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--color-brand);
+    transition:
+        transform 0.3s var(--ease-out),
+        height 0.3s var(--ease-out);
+}
+
+.tocList a {
     display: block;
     padding: 6px 0 6px 14px;
-    border-left: 2px solid var(--color-line);
     color: var(--color-text-muted);
     text-decoration: none;
     font-size: var(--text-ui);
+    transition:
+        color 0.2s,
+        transform 0.2s var(--ease-out);
 }
 
-.toc a[aria-current] {
-    border-left-color: var(--color-brand);
+.tocList a:hover {
+    color: var(--color-text);
+}
+
+.tocList a.tocActive {
     color: var(--color-text);
     font-weight: 600;
+    transform: translateX(2px);
 }
 
 @media (max-width: 1180px) {

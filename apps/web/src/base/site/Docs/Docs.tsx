@@ -5,7 +5,7 @@ import PageContainer from '@/components/PageContainer/PageContainer';
 import { LINKS } from '@/config/links';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import cls from './Docs.module.css';
-import { useActiveSection } from './useActiveSection';
+import OnThisPage from './OnThisPage';
 
 const SECTIONS = [
     { id: 'project', title: 'Create a project' },
@@ -13,8 +13,6 @@ const SECTIONS = [
     { id: 'create', title: 'Create a payment' },
     { id: 'webhooks', title: 'Handle webhooks' },
 ] as const;
-
-const SECTION_IDS = SECTIONS.map((section) => section.id);
 
 const EVENTS = [
     { type: 'payment.succeeded', when: 'The buyer paid.' },
@@ -68,7 +66,6 @@ function Heading({ id, step, children }: { id: string; step: number; children: s
 /** Docs: for now one page, the quickstart. The full API is in the API reference. */
 export default function Docs() {
     useDocumentTitle('Quickstart · FakePay docs');
-    const active = useActiveSection(SECTION_IDS);
 
     return (
         <PageContainer className={cls.layout}>
@@ -236,14 +233,7 @@ export default function Docs() {
             </main>
 
             <aside className={cls.tocCol}>
-                <nav className={cls.toc} aria-label="On this page">
-                    <span className={cls.tocTitle}>On this page</span>
-                    {SECTIONS.map((section) => (
-                        <a key={section.id} href={`#${section.id}`} aria-current={active === section.id ? 'location' : undefined}>
-                            {section.title}
-                        </a>
-                    ))}
-                </nav>
+                <OnThisPage sections={SECTIONS} />
             </aside>
         </PageContainer>
     );
