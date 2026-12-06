@@ -1,24 +1,59 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** The id of the section heading nearest the top of the screen, for "On this page" */
+/** A heading counts as current once its top is this far from the top of the window: under the sticky header */
+const OFFSET = 120;
+
+/**
+ * Which section of the page the reader is in, for "On this page".
+ * Reads the heading positions on every scroll, so fast jumps can't skip a section.
+ * `select` is for clicks: the clicked item lights up at once and stays while the page scrolls to it.
+ */
 export function useActiveSection(ids: readonly string[]) {
     const [active, setActive] = useState(ids[0]);
+    // While the page scrolls to a clicked section, scrolling past the others must not move the marker
+    const lockedUntil = useRef(0);
 
     useEffect(() => {
-        const headings = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => el !== null);
-        const observer = new IntersectionObserver(
-            (entries) => {
-                const visible = entries
-                    .filter((entry) => entry.isIntersecting)
-                    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-                if (visible[0]) setActive(visible[0].target.id);
-            },
-            // A heading counts once it is in the top third, under the sticky header
-            { rootMargin: '-80px 0px -66% 0px' }
-        );
-        headings.forEach((heading) => observer.observe(heading));
-        return () => observer.disconnect();
+        let frame = 0;
+
+        const update = () => {
+            frame = 0;
+            if (Date.now() < lockedUntil.current) return;
+
+            const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+            if (atBottom) {
+                setActive(ids[ids.length - 1]);
+                return;
+            }
+
+            // The last heading that has reached the top line; above the first one, the first one
+            let current = ids[0];
+            for (const id of ids) {
+                const heading = document.getElementById(id);
+                if (heading && heading.getBoundingClientRect().top <= OFFSET) current = id;
+            }
+            setActive(current);
+        };
+
+        const onScroll = () => {
+            if (!frame) frame = window.requestAnimationFrame(update);
+        };
+
+        update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll);
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onScroll);
+        };
     }, [ids]);
 
-    return active;
+    const select = useCallback((id: string) => {
+        setActive(id);
+        // Long enough for a smooth scroll; the next scroll after it puts the marker where the page really is
+        lockedUntil.current = Date.now() + 800;
+    }, []);
+
+    return { active, select };
 }
