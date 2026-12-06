@@ -1,0 +1,46 @@
+.copy {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-control);
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+}
+
+.surface {
+    background: var(--color-surface);
+    color: var(--color-text-secondary);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.surface:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+}
+
+.code {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-small);
+    background: transparent;
+    color: var(--color-code-muted);
+}
+
+.code:hover {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--color-code-text);
+}
+
+.done,
+.done:hover {
+    color: var(--color-success);
+}
+
+.code.done {
+    color: var(--color-code-string);
+}

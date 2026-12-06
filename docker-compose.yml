@@ -1,4 +1,4 @@
-# Local Postgres for FakePay: database "fakepay" for running, "fakepay_test" for e2e tests.
+# Local Postgres for FakePay (database "fakepay" for running, "fakepay_test" for e2e tests) and Mailpit for emails.
 #   docker compose up -d
 services:
     postgres:
@@ -13,6 +13,14 @@ services:
         volumes:
             - pgdata:/var/lib/postgresql/data
             - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+
+    # Catches every email FakePay sends; read them at http://localhost:8025
+    mailpit:
+        image: axllent/mailpit:latest
+        container_name: fakepay-mailpit
+        ports:
+            - '1025:1025'
+            - '8025:8025'
 
 volumes:
     pgdata:

@@ -1,0 +1,89 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.title {
+    font-size: 32px;
+    letter-spacing: -0.02em;
+}
+
+.lead {
+    color: var(--color-text-muted);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.forgot {
+    align-self: flex-end;
+    margin-top: -6px;
+    padding: 4px;
+    font-size: var(--text-ui);
+    color: var(--color-brand-text);
+}
+
+.submit {
+    margin-top: 6px;
+}
+
+.switch {
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: 15px;
+}
+
+.switch a {
+    color: var(--color-brand-text);
+    font-weight: 600;
+}
+
+.sent {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-field);
+    background: var(--color-surface);
+    font-size: 15px;
+    color: var(--color-text-secondary);
+}
+
+.sentIcon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    background: var(--color-info-bg);
+    color: var(--color-info);
+}
+
+.inlineButton {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-brand-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+@media (max-width: 520px) {
+    .title {
+        font-size: 28px;
+    }
+}

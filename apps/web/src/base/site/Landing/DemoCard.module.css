@@ -1,0 +1,176 @@
+.demo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0 72px;
+}
+
+.glow {
+    position: absolute;
+    inset: -60px -40px 0 -40px;
+    background: radial-gradient(closest-side, var(--color-glow), transparent);
+    pointer-events: none;
+}
+
+.stage {
+    position: relative;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    width: 420px;
+    height: 265px;
+    margin-top: 8px;
+    perspective: 1100px;
+    cursor: pointer;
+    outline: none;
+    animation: rise 0.7s var(--ease-out) 0.15s both;
+}
+
+.back,
+.front {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.6s var(--ease-out);
+}
+
+.back {
+    border-radius: 22px;
+    background: var(--color-card-back);
+    opacity: 0.9;
+    transform: rotateY(-16deg) rotateX(8deg) rotateZ(-2deg) translate(34px, -22px) translateZ(-40px);
+}
+
+.front {
+    transform: rotateY(-16deg) rotateX(8deg) rotateZ(-2deg);
+}
+
+.stage:hover .front,
+.stage:focus .front {
+    transform: rotateY(-4deg) rotateX(2deg) rotateZ(0);
+}
+
+.stage:focus-visible .front {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 6px;
+}
+
+.stamp {
+    position: absolute;
+    right: 26px;
+    top: 84px;
+    padding: 6px 16px;
+    border: 3px solid #7cf0b4;
+    border-radius: var(--radius-control);
+    background: rgb(7 40 24 / 0.35);
+    color: #7cf0b4;
+    font-weight: 800;
+    font-size: 28px;
+    letter-spacing: 0.08em;
+    transform: rotate(-12deg);
+    animation: stamp 0.35s cubic-bezier(0.2, 0.7, 0.2, 1.4) both;
+}
+
+.hint {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: 36px;
+    font-size: var(--text-ui);
+    color: var(--color-text-muted);
+    animation: rise 0.7s var(--ease-out) 0.3s both;
+}
+
+.hintPaid {
+    color: var(--color-success);
+}
+
+.toast {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: max-content;
+    max-width: 100%;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 16px 8px 8px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-2);
+    box-shadow: 0 20px 40px rgb(0 0 0 / 0.28);
+    font-size: var(--text-ui);
+    transform: translateX(-50%);
+    animation: slide-up 0.45s var(--ease-out) 0.5s both;
+}
+
+.toast .mono {
+    font-size: var(--text-small);
+}
+
+.toastIcon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.muted {
+    color: var(--color-text-muted);
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes stamp {
+    from {
+        opacity: 0;
+        transform: rotate(-12deg) scale(1.8);
+    }
+    to {
+        opacity: 1;
+        transform: rotate(-12deg) scale(1);
+    }
+}
+
+@keyframes slide-up {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 12px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+@media (max-width: 640px) {
+    .stage {
+        width: 330px;
+        height: 208px;
+    }
+
+    .stamp {
+        top: 64px;
+        right: 18px;
+        font-size: 24px;
+    }
+}

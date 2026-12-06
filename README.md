@@ -5,12 +5,12 @@ A fake payment provider that behaves like a real one, without real money.
 Use it in any project that needs a checkout but can't take real payments: pet projects, demos, test environments.
 It works the way Stripe or WayForPay do, so the code you write against it is the same kind of code you would write for a real provider:
 
-- a secret API key per project (merchant)
-- a payment with a hosted checkout page and test cards
+- accounts: anyone signs up with an email and creates projects, each with its own secret API key
+- a payment with a hosted checkout page; any 16-digit card number pays
 - signed webhooks with retries
-- refunds and payments that expire
+- refunds, and payments that expire or that you close yourself
 - idempotency keys, so a retried request never creates a second payment
-- a dashboard for each merchant and an admin API to run the whole thing
+- a dashboard for each project and an admin API to run the whole thing
 
 ## How a payment goes
 
@@ -29,75 +29,100 @@ Trust the webhook, not the redirect: the buyer can close the tab before the redi
 
 ## Run it
 
+One repository, one folder per app: `apps/api` is the NestJS server, `apps/web` the React site (landing, docs,
+dashboard, checkout). Commands run from the root.
+
 ```bash
-docker compose up -d                 # Postgres on localhost:5435 (databases fakepay and fakepay_test)
-npm install
-cp .env.example .env                 # fill in the values below
-npx prisma migrate deploy
-npm run start:dev                    # http://localhost:4000
+docker compose up -d                 # Postgres on localhost:5435 (fakepay and fakepay_test), Mailpit on localhost:8025
+npm install                          # installs every app in apps/
+cp apps/api/.env.example apps/api/.env   # fill in the values below
+npm run migrate:deploy -w @fakepay/api
+npm run dev:api                      # API on http://localhost:4000
+npm run dev:web                      # site on http://localhost:5173, sends /api, /v1, /admin to the API
 ```
+
+While working on the site, set `PUBLIC_URL=http://localhost:5173`: that's the address you open, so the login cookie,
+the Origin check, checkout links and reset links all point at Vite. In production one server does both: the API serves
+the built site (`npm run build`), so `PUBLIC_URL` is that server's address.
 
 | Variable | What it is |
 |---|---|
 | `DATABASE_URL` | Postgres for FakePay only. Locally: `postgresql://postgres:postgres@localhost:5435/fakepay` |
 | `PUBLIC_URL` | Address buyers open in the browser, e.g. `https://fakepay.onrender.com` |
 | `ADMIN_TOKEN` | Token for the admin API, at least 24 random characters |
-| `SESSION_SECRET` | Signs dashboard logins, at least 32 random characters |
+| `SMTP_URL` | Where emails go (password resets). Mailpit: `smtp://localhost:1025`; Resend: `smtps://resend:<API key>@smtp.resend.com:465`. Empty: emails only go to the log |
+| `MAIL_FROM` | Sender, default `FakePay <no-reply@fakepay.local>` |
+| `AUTH_RATE_LIMIT` | Sign up, log in and reset attempts per minute from one address, default `10` |
 | `PORT` | Default `4000` |
 
 Random values: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
 
 | Where | What |
 |---|---|
-| `/docs` | API reference (Swagger) |
-| `/dashboard` | Merchant dashboard, log in with a secret key |
-| `/checkout/:id` | Hosted checkout page buyers see |
+| `/api-reference` | API reference for your server (Swagger) |
+| `/v1/*` | API for your server, with the secret key |
+| `/api/*` | API for FakePay's own web app: accounts, dashboard, checkout. Session cookie, same site only |
+| `/admin/*` | Admin API, with `ADMIN_TOKEN` |
+| `/checkout/:id` | Checkout page buyers see |
+| Anything else | The site: landing, docs, log in, dashboard |
+
+Emails sent locally (password resets) show up in Mailpit: http://localhost:8025.
 
 ### Docker
 
 ```bash
 docker build -t fakepay .
-docker run -p 4000:4000 --env-file .env fakepay
+docker run -p 4000:4000 --env-file apps/api/.env fakepay
 ```
 
-The container applies new migrations on start, then runs the server. Any host with a free Postgres works,
-for example Render or Koyeb for the app and Neon for the database.
+The image has only the API. The container applies new migrations on start, then runs the server.
+Locally `npm run build` and `npm run start:prod -w @fakepay/api` serve the built site from the API too.
+
+## Deploy
+
+Free setup: the site on Vercel, the API on Render, the database on Neon, emails through Resend.
+The site forwards `/api` and `/v1` to Render (`apps/web/vercel.json`), so for the browser everything is one address:
+the login cookie and the Origin check work as they do locally.
+
+1. **Neon.** Create a project and copy the connection string (the direct one, not `-pooler`), with `?sslmode=require`.
+2. **Resend.** Create an API key. Without your own domain, Resend sends only to your own email, which is enough for a demo:
+   `SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465`, `MAIL_FROM=FakePay <onboarding@resend.dev>`.
+3. **Render.** New → Blueprint → this repo. It reads `render.yaml` and asks for `DATABASE_URL`, `PUBLIC_URL`, `SMTP_URL` and `MAIL_FROM`;
+   `ADMIN_TOKEN` is generated (see it in the service's Environment). Keep the service name `fakepay-api`: the site forwards to
+   `https://fakepay-api.onrender.com`. If Render gives another address, change it in `apps/web/vercel.json`.
+4. **Vercel.** New project → this repo → Root Directory `apps/web`. Vite is detected, nothing else to set.
+5. Put the Vercel address (e.g. `https://fakepay.vercel.app`) into Render's `PUBLIC_URL`: checkout and reset links point there.
+
+Both deploy from `main` on their own: Render after the GitHub CI passes, and only when `apps/api` changed; Vercel only when `apps/web` changed.
+The free Render service sleeps after 15 minutes without requests, so the first API call after a pause takes about a minute.
 
 ## Connect a project
 
-### 1. Create a merchant
+### 1. Create a project
 
-With the admin API:
+Sign up, then create a project in the dashboard. You get a secret key (`sk_test_…`), **shown only once**, and a webhook secret (`whsec_…`).
+Put both into your project's `.env`.
 
-```http
-POST /admin/merchants
-Authorization: Bearer <ADMIN_TOKEN>
-Content-Type: application/json
-
-{ "name": "My Shop", "webhookUrl": "https://api.myshop.dev/payments/webhook" }
-```
-
-The answer has `secretKey` (`sk_test_…`) and `webhookSecret` (`whsec_…`). **They are shown only once.** Put them into your project's `.env`.
-
-Or straight on the database, without the server running:
+Or straight on the database, for an account that already exists:
 
 ```bash
-npm run merchant -- create --name "My Shop" --webhook-url https://api.myshop.dev/payments/webhook
+npm run project -w @fakepay/api -- create --email you@example.com --name "My Shop" --webhook-url https://api.myshop.dev/payments/webhook
 ```
+
+The script also has `set-webhook`, `rotate-key` and `list`.
 
 | Admin API | |
 |---|---|
-| `GET /admin/merchants` | All merchants |
-| `POST /admin/merchants` | New merchant with keys |
-| `PATCH /admin/merchants/:id` | Rename, or change `webhookUrl` (`null` turns webhooks off) |
-| `POST /admin/merchants/:id/rotate-key` | New secret key; the old one and dashboard logins stop working |
-| `POST /admin/merchants/:id/rotate-webhook-secret` | New webhook secret |
-
-The `merchant` script has the same commands: `create`, `set-webhook`, `rotate-key`, `list`.
+| `GET /admin/users` | All users, with how many projects each has |
+| `GET /admin/projects` | All projects |
+| `POST /admin/projects` | New project with keys: `{ "userId": "usr_…", "name": "My Shop", "webhookUrl": "…" }` |
+| `PATCH /admin/projects/:id` | Rename, or change `webhookUrl` (`null` turns webhooks off) |
+| `POST /admin/projects/:id/rotate-key` | New secret key; the old one stops working at once |
+| `POST /admin/projects/:id/rotate-webhook-secret` | New webhook secret |
 
 ### 2. Create a payment and send the buyer to it
 
-Every merchant request: `Authorization: Bearer sk_test_…`. Amounts are in minor units: `45000` is 450.00.
+Every request from your server: `Authorization: Bearer sk_test_…`. Amounts are in minor units: `45000` is 450.00.
 
 ```http
 POST /v1/payments
@@ -119,7 +144,7 @@ Content-Type: application/json
 Redirect the buyer to `checkoutUrl` from the answer. Afterwards they come back to `successUrl` or `cancelUrl` with `?payment_id=pay_…` added.
 
 - `currency`: `UAH`, `USD` or `EUR`.
-- `expiresAt`: optional, default in 30 minutes, at most 24 hours ahead.
+- `expiresAt`: optional, default in 30 minutes, at most 24 hours ahead. Set it to the end of your own hold (seats, stock).
 - `metadata`: up to 20 string values, sent back in every webhook.
 - `Idempotency-Key`: optional. The same key returns the same payment. The same key with another amount, currency or order reference is `409`.
 
@@ -140,8 +165,7 @@ FakePay sends `POST` to your webhook URL:
 | Event | When |
 |---|---|
 | `payment.succeeded` | The buyer paid |
-| `payment.failed` | A card was declined; the payment is still `pending`, the buyer can try another card |
-| `payment.expired` | Time ran out before paying |
+| `payment.expired` | Time ran out before paying, or you closed it with `POST /v1/payments/:id/expire` |
 | `payment.refunded` | You refunded it |
 | `webhook.test` | You pressed "Send test webhook" or called `POST /v1/webhooks/test` |
 
@@ -170,60 +194,66 @@ export function verifyFakePaySignature(rawBody: string, header: string, secret: 
 
 The time check stops someone from replaying a webhook they captured earlier.
 
-### Merchant API
+### When the buyer cancels
+
+The "Back" link on the checkout page sends the buyer to `cancelUrl`; the payment stays open until `expiresAt`.
+If your app cancels the order, close the payment too, so the old checkout link can't be paid:
+
+```http
+POST /v1/payments/pay_…/expire
+```
+
+A paid payment can't be expired (`409`); refund it instead.
+
+### API for your server
 
 | | |
 |---|---|
 | `POST /v1/payments` | Create a payment |
 | `GET /v1/payments` | Your payments, newest first. `?status=`, `?orderReference=`, `?page=`, `?limit=` |
 | `GET /v1/payments/:id` | One payment |
+| `POST /v1/payments/:id/expire` | Close a `pending` payment; expiring again returns the expired payment |
 | `POST /v1/payments/:id/refund` | Refund a `succeeded` payment in full; refunding again returns the refunded payment |
 | `GET /v1/events` | Your events with delivery state. `?type=`, `?delivery=pending\|delivered\|failed` |
 | `GET /v1/events/:id` | One event |
 | `POST /v1/events/:id/resend` | Send it again, starting the retries over |
 | `POST /v1/webhooks/test` | Send a `webhook.test` event |
-| `GET /v1/account` | Your account |
-| `PATCH /v1/account` | `{ "webhookUrl": "…" }`, or `null` to stop webhooks |
+| `GET /v1/project` | Your project |
+| `PATCH /v1/project` | `{ "webhookUrl": "…" }`, or `null` to stop webhooks |
 
 A payment's `status`: `pending` → `succeeded` → `refunded`, or `pending` → `expired`.
 
-## Test cards
+## Cards
 
-Any future expiry date, any CVC, any name.
+FakePay is fake: any 16 digits pay, with any future expiry (`MM / YY`) and any 3-digit CVC. The name is optional.
+Nothing is declined. Card numbers and CVCs are never stored, only the brand and the last 4 digits.
 
-| Card | Result |
-|---|---|
-| `4242 4242 4242 4242` | Succeeds (Visa) |
-| `5555 5555 5555 4444` | Succeeds (Mastercard) |
-| `4000 0000 0000 0002` | Declined: `card_declined` |
-| `4000 0000 0000 9995` | Declined: `insufficient_funds` |
-| `4000 0000 0000 0069` | Declined: `expired_card` |
+## Accounts and the dashboard
 
-Any other valid card number is declined. Card numbers and CVCs are never stored, only the brand and the last 4 digits.
+Anyone can sign up with an email and a password (at least 8 characters). One account has up to 20 projects.
 
-## Dashboard
+- Logins are sessions in the database, kept in an HttpOnly cookie for 30 days; logging out ends the session.
+- Forgot your password: FakePay emails a link that works once, for 30 minutes. Setting a new password logs out every other device.
+- Sign up, log in and reset are limited per address (`AUTH_RATE_LIMIT`).
 
-`/dashboard`, log in with a merchant's secret key:
-
-- payments with filters, and each payment with its card attempts and webhooks
-- refunds
-- webhook log: what was sent, what your server answered, retries; resend and "Send test webhook"
-- webhook URL and signing secret
-
-Logins last 8 hours and end when the key is rotated.
+The dashboard shows each project's payments, each payment with its webhooks, refunds, the webhook log with resend and "Send test webhook",
+and the project's keys.
 
 ## Development
 
 ```bash
 npm test             # unit tests
 npm run test:e2e     # end-to-end tests, need `docker compose up -d`
-npm run lint
+npm run lint         # both apps
+npm run build        # both apps; the API serves apps/web/dist when it exists
 ```
 
 ## How it works inside
 
+- The site is React with Vite, React Router and React Query, deployed on Vercel. Vercel forwards the API paths to Render.
 - NestJS, Prisma and Postgres. No Redis: webhooks wait in a `webhook_events` table (an outbox) and a loop sends them.
 - An event is saved in the same transaction as the change it describes, so there is never a paid payment without its event.
 - The delivery and expiry loops claim rows with `FOR UPDATE SKIP LOCKED`, so several FakePay instances can run without sending one event twice.
 - Paying locks the payment row, so a double click charges once.
-- API keys are stored only as sha256 hashes; the admin token is compared in constant time.
+- API keys, session tokens and reset tokens are stored only as sha256 hashes; passwords as argon2 hashes; the admin token is compared in constant time.
+- The web app's API (`/api/*`) answers only requests from FakePay's own site: unsafe methods with another `Origin` get `403`.

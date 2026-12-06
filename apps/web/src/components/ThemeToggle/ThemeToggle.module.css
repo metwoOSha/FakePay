@@ -1,0 +1,39 @@
+.round {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-secondary);
+}
+
+.round:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+}
+
+.soft {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+}
+
+.labelled {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-text-muted);
+    text-align: left;
+}
+
+.labelled:hover {
+    color: var(--color-text);
+}

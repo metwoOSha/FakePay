@@ -1,0 +1,280 @@
+/* ==========================================================================
+   Design tokens. Dark is the default theme (:root), light is [data-theme='light'].
+   The theme switch only flips data-theme on <html>, so every component reads the
+   same variable names in both themes.
+   ========================================================================== */
+:root {
+    color-scheme: dark;
+
+    /* Surfaces */
+    --color-page: #09090a;
+    --color-surface: #161618;
+    --color-surface-2: #222226;
+    --color-panel: #111114;
+    --color-inverse: #f4f4f6; /* project avatars: text color as a background */
+    --color-on-inverse: #121214;
+    --color-line: #2c2c31;
+    --color-line-soft: #232327;
+    --color-border: #66666f; /* field borders, 3:1 on surfaces */
+    --color-skeleton: #26262b;
+    --color-overlay: rgb(5 5 7 / 0.62);
+
+    /* Text */
+    --color-text: #f4f4f6;
+    --color-text-secondary: #d2d2d8;
+    --color-text-muted: #9c9ca6;
+    --color-placeholder: #8a8a94;
+
+    /* Brand and actions */
+    --color-brand: #5b3df5;
+    --color-brand-text: #b3a6ff;
+    --color-on-brand: #ffffff;
+    --color-primary: #5b3df5;
+    --color-on-primary: #ffffff;
+    --color-primary-soft: #2a2a2f;
+
+    /* Status */
+    --color-info: #b3a6ff;
+    --color-info-bg: #272144;
+    --color-success: #62d29c;
+    --color-success-bg: #14301f;
+    --color-warning: #ffc266;
+    --color-warning-bg: #35270d;
+    --color-danger: #ff8f84;
+    --color-danger-bg: #3b1714;
+    --color-danger-line: #6b2a24;
+    --color-danger-solid: #c0261b;
+    --color-demo-bg: #ffe27a;
+    --color-demo-text: #5a3e00;
+
+    /* Focus */
+    --focus-ring: #8b76ff;
+    --color-ring: rgb(139 118 255 / 0.32);
+    --color-danger-ring: rgb(255 143 132 / 0.22);
+
+    /* Code blocks stay dark in both themes */
+    --color-code-bg: #0e0e11;
+    --color-code-line: #222228;
+    --color-code-text: #e4e7f0;
+    --color-code-muted: #8e95ab;
+    --color-code-key: #b9adff;
+    --color-code-string: #9fe3b8;
+
+    /* The plastic card */
+    --color-glow: rgb(91 61 245 / 0.3);
+    --card-bg: linear-gradient(135deg, #6a4bff 0%, #4325d6 55%, #2a1590 100%);
+    --color-card-back: #2a2a31;
+    --shadow-card: 0 40px 80px rgb(20 8 80 / 0.45);
+    --shadow-pop: 0 30px 80px rgb(0 0 0 / 0.45);
+    /* Lifts white cards off the page in the light theme; borders do it in the dark */
+    --shadow-surface: none;
+
+    /* Fonts */
+    --font-body: Onest, Inter, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Type scale: 12 13 14 15 16 18 20 22 24 28 32 44 60 */
+    --text-tiny: 12px;
+    --text-small: 13px;
+    --text-ui: 14px;
+    --text-body: 16px;
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+
+    /* Radii */
+    --radius-small: 8px;
+    --radius-control: 12px;
+    --radius-field: 18px;
+    --radius-card: 22px;
+    --radius-sheet: 28px;
+    --radius-pill: 999px;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    --page-width: 1280px; /* includes the 40px side padding */
+    --sidebar-width: 240px;
+}
+
+[data-theme='light'] {
+    color-scheme: light;
+
+    --color-page: #ececf1;
+    --color-surface: #ffffff;
+    --color-surface-2: #f0f0f4;
+    --color-panel: #0e0e12;
+    --color-inverse: #121214;
+    --color-on-inverse: #ffffff;
+    --color-line: #d9d9e1;
+    --color-line-soft: #e6e6ec;
+    --color-border: #82828c;
+    --color-skeleton: #e1e1e8;
+
+    --color-text: #121214;
+    --color-text-secondary: #2c2c33;
+    --color-text-muted: #5f5f69;
+    --color-placeholder: #6b6b75;
+
+    --color-brand-text: #4325d6;
+    --color-primary: #121214;
+    --color-primary-soft: #e1e1e9;
+
+    --color-info: #4325d6;
+    --color-info-bg: #e2dbff;
+    --color-success: #0b7a45;
+    --color-success-bg: #e5f6ec;
+    --color-warning: #9a5b00;
+    --color-warning-bg: #fff3dc;
+    --color-danger: #c4291c;
+    --color-danger-bg: #fdedeb;
+    --color-danger-line: #f2b8b2;
+
+    --focus-ring: #5b3df5;
+    --color-ring: rgb(91 61 245 / 0.18);
+    --color-danger-ring: rgb(196 41 28 / 0.16);
+
+    --color-code-bg: #0f1524;
+    --color-code-line: #1e2638;
+
+    --color-glow: rgb(91 61 245 / 0.16);
+    --color-card-back: #d2cee6;
+    --shadow-surface: 0 1px 2px rgb(18 18 30 / 0.06), 0 4px 14px rgb(18 18 30 / 0.05);
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-page);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.5;
+    overflow-x: clip;
+}
+
+a {
+    color: inherit;
+    text-underline-offset: 4px;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+input::placeholder {
+    color: var(--color-placeholder);
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    line-height: 1.15;
+}
+
+p {
+    margin: 0;
+}
+
+code,
+pre,
+.mono {
+    font-family: var(--font-mono);
+}
+
+/* For screen readers only */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.skip-link {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 50;
+    padding: 10px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--color-brand);
+    color: var(--color-on-brand);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    top: 12px;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
