@@ -2,7 +2,8 @@ import type { ForgotValues, LoginValues, ResetValues, SignupValues } from '@/sch
 import type { User } from '@/types/user.types';
 import { get, post } from './http';
 
-export const getMe = () => get<User>('/auth/me');
+/** Who is logged in, or null for a visitor */
+export const getSession = () => get<{ user: User | null }>('/auth/session');
 export const login = (values: LoginValues) => post<User>('/auth/login', values);
 export const signup = (values: SignupValues) => post<User>('/auth/signup', values);
 export const logout = () => post<void>('/auth/logout');
