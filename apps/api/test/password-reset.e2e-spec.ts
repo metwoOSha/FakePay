@@ -82,6 +82,13 @@ describe('Password reset', () => {
         expect(body.message).toMatch(/invalid or has expired/);
     });
 
+    it('says plainly when the email could not be sent', async () => {
+        send.mockRejectedValueOnce(new Error('Brevo answered 500'));
+
+        const { body } = await api().post('/api/auth/forgot-password').send({ email: user.email }).expect(503);
+        expect(body.message).toBe("Couldn't send the email right now. Try again in a minute.");
+    });
+
     it('turns down an expired link, an unknown token and a short password', async () => {
         const token = await askForLink();
         await prisma.passwordReset.updateMany({
