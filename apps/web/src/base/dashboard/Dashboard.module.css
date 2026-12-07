@@ -80,6 +80,11 @@
     text-align: left;
 }
 
+/* The selected button already tints the number: full strength keeps it readable */
+.filter[aria-pressed='true'] .count {
+    opacity: 1;
+}
+
 .countLoading {
     height: 0.8em;
     border-radius: var(--radius-small);
