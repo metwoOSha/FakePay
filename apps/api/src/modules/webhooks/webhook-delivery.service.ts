@@ -4,6 +4,7 @@ import { IntervalRunner } from '../../common/utils/interval-runner.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { MAX_ATTEMPTS, nextAttemptAt } from './backoff.js';
 import { SIGNATURE_HEADER, signatureHeader } from './signature.js';
+import { privateWebhookTarget } from './webhook-target.js';
 
 const POLL_EVERY_MS = 2000;
 const BATCH_SIZE = 20;
@@ -69,6 +70,16 @@ export class WebhookDeliveryService implements OnApplicationBootstrap, OnApplica
             await this.prismaService.webhookEvent.update({
                 where: { id: eventId },
                 data: { status: 'FAILED', lastError: 'The project has no webhook URL' },
+            });
+            return;
+        }
+
+        const blocked = this.config.allowPrivateWebhooks ? null : await privateWebhookTarget(event.project.webhookUrl);
+        if (blocked) {
+            // Trying again won't change where the address points
+            await this.prismaService.webhookEvent.update({
+                where: { id: eventId },
+                data: { status: 'FAILED', attempts: event.attempts + 1, lastStatusCode: null, lastError: blocked },
             });
             return;
         }
