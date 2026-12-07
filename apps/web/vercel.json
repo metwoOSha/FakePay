@@ -1,6 +1,6 @@
 {
     "$schema": "https://openapi.vercel.sh/vercel.json",
-    "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ../../package-lock.json",
+    "ignoreCommand": "if [ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git cat-file -e \"$VERCEL_GIT_PREVIOUS_SHA^{commit}\" 2>/dev/null; then git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ../../package-lock.json || exit 1; else exit 1; fi",
     "rewrites": [
         { "source": "/api/:path*", "destination": "https://fakepay-api.onrender.com/api/:path*" },
         { "source": "/v1/:path*", "destination": "https://fakepay-api.onrender.com/v1/:path*" },
