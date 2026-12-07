@@ -37,10 +37,10 @@ export class EnvironmentVariables {
     @IsString()
     MAIL_FROM?: string;
 
-    /** Resend API key, re_… Sends over HTTPS instead of SMTP */
+    /** Brevo API key, xkeysib-… Sends over HTTPS instead of SMTP */
     @IsOptional()
     @IsString()
-    RESEND_API_KEY?: string;
+    BREVO_API_KEY?: string;
 
     /** How many sign up, log in and reset attempts one address gets per minute, per endpoint */
     @IsInt()
