@@ -31,7 +31,9 @@ export default function SiteHeader() {
                     <NavItems />
                 </nav>
                 <div className={cls.actions}>
-                    <ThemeToggle />
+                    <span className={cls.hideXs}>
+                        <ThemeToggle />
+                    </span>
                     {user ? (
                         <Button href={LINKS.dashboard} size="sm">
                             Dashboard
@@ -64,6 +66,10 @@ export default function SiteHeader() {
                 <nav id="site-menu" className={cls.menu} aria-label="Main" onClick={() => setOpen(false)}>
                     <NavItems />
                     {!user && <NavLink to={LINKS.login}>Log in</NavLink>}
+                    {/* On the smallest phones the theme switch lives here, the header has no room for it */}
+                    <span className={cls.showXs}>
+                        <ThemeToggle variant="labelled" />
+                    </span>
                 </nav>
             )}
         </header>
