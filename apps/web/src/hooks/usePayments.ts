@@ -31,7 +31,12 @@ export function usePaymentCounts(projectId: string, orderReference?: string) {
 }
 
 export function usePayment(projectId: string, paymentId: string) {
-    return useQuery({ queryKey: [...paymentsKey(projectId), paymentId], queryFn: () => getPayment(projectId, paymentId) });
+    return useQuery({
+        queryKey: [...paymentsKey(projectId), paymentId],
+        queryFn: () => getPayment(projectId, paymentId),
+        // While a webhook is on its way, ask again, so "Sending" turns into the result without a reload
+        refetchInterval: (query) => (query.state.data?.events.some((event) => event.delivery.status === 'pending') ? 5000 : false),
+    });
 }
 
 export function useRefund(projectId: string, paymentId: string) {
