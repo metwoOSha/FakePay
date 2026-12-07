@@ -105,6 +105,8 @@ export class AuthService {
                 throw new BadRequestException('This reset link is invalid or has expired. Ask for a new one.');
             }
 
+            // Older links from other emails stop working too: whoever has an old email can't reset again
+            await tx.passwordReset.updateMany({ where: { userId: reset.userId, usedAt: null }, data: { usedAt: new Date() } });
             await tx.session.deleteMany({ where: { userId: reset.userId } });
             return tx.user.update({ where: { id: reset.userId }, data: { passwordHash } });
         });
