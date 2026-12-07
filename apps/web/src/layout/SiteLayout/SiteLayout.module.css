@@ -58,10 +58,18 @@
 
 .menu {
     display: none;
+    /* Opens over the page, not inside the header: the page under it stays where it is */
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
     flex-direction: column;
     gap: 2px;
     padding: 8px 12px 16px;
     border-top: 1px solid var(--color-line-soft);
+    border-bottom: 1px solid var(--color-line-soft);
+    background: var(--color-page);
+    box-shadow: 0 18px 36px rgb(0 0 0 / 0.18);
 }
 
 .menu a {
