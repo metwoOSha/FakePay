@@ -50,8 +50,8 @@ the built site (`npm run build`), so `PUBLIC_URL` is that server's address.
 | `DATABASE_URL` | Postgres for FakePay only. Locally: `postgresql://postgres:postgres@localhost:5435/fakepay` |
 | `PUBLIC_URL` | Address buyers open in the browser, e.g. `https://fakepay.onrender.com` |
 | `ADMIN_TOKEN` | Token for the admin API, at least 24 random characters |
-| `RESEND_API_KEY` | Sends emails (password resets) through Resend's HTTP API. Wins over `SMTP_URL` |
-| `SMTP_URL` | Sends emails over SMTP, e.g. Mailpit: `smtp://localhost:1025`. Without this and `RESEND_API_KEY`, emails only go to the log |
+| `BREVO_API_KEY` | Sends emails (password resets) through Brevo's HTTP API. Wins over `SMTP_URL` |
+| `SMTP_URL` | Sends emails over SMTP, e.g. Mailpit: `smtp://localhost:1025`. Without this and `BREVO_API_KEY`, emails only go to the log |
 | `MAIL_FROM` | Sender, default `FakePay <no-reply@fakepay.local>` |
 | `AUTH_RATE_LIMIT` | Sign up, log in and reset attempts per minute from one address, default `10` |
 | `PORT` | Default `4000` |
@@ -81,15 +81,15 @@ Locally `npm run build` and `npm run start:prod -w @fakepay/api` serve the built
 
 ## Deploy
 
-Free setup: the site on Vercel, the API on Render, the database on Neon, emails through Resend.
+Free setup: the site on Vercel, the API on Render, the database on Neon, emails through Brevo.
 The site forwards `/api` and `/v1` to Render (`apps/web/vercel.json`), so for the browser everything is one address:
 the login cookie and the Origin check work as they do locally.
 
 1. **Neon.** Create a project and copy the connection string (the direct one, not `-pooler`), with `?sslmode=require`.
-2. **Resend.** Create an API key. FakePay sends through Resend's HTTP API, because free Render blocks SMTP ports.
-   Without your own domain, Resend sends only to your own email, which is enough for a demo:
-   `RESEND_API_KEY=re_…`, `MAIL_FROM=FakePay <onboarding@resend.dev>`.
-3. **Render.** New → Blueprint → this repo. It reads `render.yaml` and asks for `DATABASE_URL`, `PUBLIC_URL`, `RESEND_API_KEY` and `MAIL_FROM`;
+2. **Brevo.** Senders → add your email and confirm it, then SMTP & API → API keys → create one. FakePay sends through
+   Brevo's HTTP API, because free Render blocks SMTP ports. No domain needed, up to 300 emails a day:
+   `BREVO_API_KEY=xkeysib-…`, `MAIL_FROM=FakePay <the email you confirmed>`.
+3. **Render.** New → Blueprint → this repo. It reads `render.yaml` and asks for `DATABASE_URL`, `PUBLIC_URL`, `BREVO_API_KEY` and `MAIL_FROM`;
    `ADMIN_TOKEN` is generated (see it in the service's Environment). Keep the service name `fakepay-api`: the site forwards to
    `https://fakepay-api.onrender.com`. If Render gives another address, change it in `apps/web/vercel.json`.
 4. **Vercel.** New project → this repo → Root Directory `apps/web`. Vite is detected, nothing else to set.
