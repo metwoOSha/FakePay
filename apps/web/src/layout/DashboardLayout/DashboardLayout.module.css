@@ -36,23 +36,13 @@
     text-decoration: none;
 }
 
-.demo {
-    margin-left: auto;
-    padding: 2px 8px;
-    border-radius: var(--radius-pill);
-    background: var(--color-demo-bg);
-    color: var(--color-demo-text);
-    font-size: var(--text-tiny);
-    font-weight: 600;
-}
-
 .burger {
     display: none;
     width: 44px;
     height: 44px;
     align-items: center;
     justify-content: center;
-    margin-left: var(--space-2);
+    margin-left: auto;
     border: 0;
     border-radius: var(--radius-pill);
     background: var(--color-surface);

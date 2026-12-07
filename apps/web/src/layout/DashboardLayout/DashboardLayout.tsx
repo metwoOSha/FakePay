@@ -39,7 +39,6 @@ export default function DashboardLayout() {
                         <LogoMark size={24} />
                         <span>FakePay</span>
                     </Link>
-                    <span className={cls.demo}>Demo</span>
                     <button
                         type="button"
                         className={cls.burger}
