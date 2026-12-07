@@ -73,8 +73,25 @@
 }
 
 .count {
+    display: inline-block;
+    min-width: 2ch;
     opacity: 0.7;
     font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+
+.countLoading {
+    height: 0.8em;
+    border-radius: var(--radius-small);
+    background: var(--color-skeleton);
+    vertical-align: -0.05em;
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.5;
+    }
 }
 
 /* Tables: rows turn into small cards on narrow screens */
