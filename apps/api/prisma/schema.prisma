@@ -1,6 +1,8 @@
 generator client {
     provider = "prisma-client"
     output   = "../src/generated/prisma"
+    // The Docker build has no tsconfig.json at this step, and Prisma then imports with .ts, which node can not run
+    importFileExtension = "js"
 }
 
 datasource db {
