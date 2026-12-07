@@ -1,6 +1,5 @@
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getPayment, getPayments, type PaymentsQuery, refundPayment } from '@/api/Payments.api';
-import { PAYMENT_STATUSES, type PaymentStatus } from '@/types/payment.types';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getPayment, getPaymentCounts, getPayments, type PaymentsQuery, refundPayment } from '@/api/Payments.api';
 
 const paymentsKey = (projectId: string) => ['projects', projectId, 'payments'] as const;
 
@@ -13,21 +12,14 @@ export function usePayments(projectId: string, params: PaymentsQuery) {
     });
 }
 
-/** How many payments each status has, for the filter buttons. One small request per status. */
+/** How many payments each status has, for the filter buttons: one request for all of them */
 export function usePaymentCounts(projectId: string, orderReference?: string) {
-    const statuses = [undefined, ...PAYMENT_STATUSES] as const;
-    const results = useQueries({
-        queries: statuses.map((status) => ({
-            queryKey: [...paymentsKey(projectId), 'count', status ?? 'all', orderReference ?? ''],
-            queryFn: () => getPayments(projectId, { status, orderReference, limit: 1 }),
-            select: (page: { total: number }) => page.total,
-        })),
+    return useQuery({
+        queryKey: [...paymentsKey(projectId), 'counts', orderReference ?? ''],
+        queryFn: () => getPaymentCounts(projectId, orderReference),
+        // Typing in the search keeps the old numbers on the buttons until the new ones arrive
+        placeholderData: keepPreviousData,
     });
-
-    return Object.fromEntries(statuses.map((status, i) => [status ?? 'all', results[i]?.data])) as Record<
-        PaymentStatus | 'all',
-        number | undefined
-    >;
 }
 
 export function usePayment(projectId: string, paymentId: string) {

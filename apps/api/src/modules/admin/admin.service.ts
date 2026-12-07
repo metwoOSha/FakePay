@@ -1,13 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { toUserJson } from '../auth/auth.service.js';
 import { newWebhookSecret } from '../projects/api-keys.js';
 import { createProjectRecord, rotateProjectKey, toProjectJson } from '../projects/project-records.js';
+import { type AppConfig, appConfig } from '../../config/index.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { assertPublicWebhookUrl } from '../webhooks/webhook-target.js';
 import type { CreateProjectForUserDto, UpdateProjectDto } from './dto/project.dto.js';
 
 @Injectable()
 export class AdminService {
-    constructor(private readonly prismaService: PrismaService) {}
+    constructor(
+        private readonly prismaService: PrismaService,
+        @Inject(appConfig.KEY) private readonly config: AppConfig
+    ) {}
 
     async list() {
         const projects = await this.prismaService.project.findMany({ orderBy: { createdAt: 'asc' } });
@@ -24,6 +29,7 @@ export class AdminService {
 
     /** The secret key and webhook secret are in this answer only */
     async create(dto: CreateProjectForUserDto) {
+        assertPublicWebhookUrl(dto.webhookUrl, this.config.allowPrivateWebhooks);
         const user = await this.prismaService.user.findUnique({ where: { id: dto.userId } });
 
         if (!user) {
@@ -35,6 +41,7 @@ export class AdminService {
     }
 
     async update(id: string, dto: UpdateProjectDto) {
+        assertPublicWebhookUrl(dto.webhookUrl, this.config.allowPrivateWebhooks);
         await this.get(id);
         const project = await this.prismaService.project.update({ where: { id }, data: { name: dto.name, webhookUrl: dto.webhookUrl } });
         return toProjectJson(project);

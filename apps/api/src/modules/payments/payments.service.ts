@@ -7,7 +7,7 @@ import { isUniqueViolation } from '../../common/utils/prisma-errors.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { recordEvent } from '../webhooks/events.js';
 import type { CreatePaymentDto } from './dto/create-payment.dto.js';
-import type { ListPaymentsQueryDto } from './dto/list-payments-query.dto.js';
+import { type ListPaymentsQueryDto, PAYMENT_STATUSES } from './dto/list-payments-query.dto.js';
 import { toPaymentJson } from './payment.presenter.js';
 
 const DEFAULT_TTL_MS = 30 * 60_000;
@@ -68,6 +68,25 @@ export class PaymentsService {
             }
             throw error;
         }
+    }
+
+    /** How many payments each status has, and all of them: one query for the dashboard's filter buttons */
+    async counts(project: Project, orderReference?: string) {
+        const groups = await this.prismaService.payment.groupBy({
+            by: ['status'],
+            where: { projectId: project.id, orderReference },
+            _count: { _all: true },
+        });
+
+        const counts = Object.fromEntries(PAYMENT_STATUSES.map((status) => [status, 0])) as Record<
+            (typeof PAYMENT_STATUSES)[number],
+            number
+        >;
+        for (const group of groups) {
+            counts[group.status.toLowerCase() as keyof typeof counts] = group._count._all;
+        }
+
+        return { all: groups.reduce((sum, group) => sum + group._count._all, 0), ...counts };
     }
 
     async list(project: Project, query: ListPaymentsQueryDto) {

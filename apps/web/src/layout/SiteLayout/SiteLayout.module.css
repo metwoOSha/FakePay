@@ -126,3 +126,18 @@
         margin-left: 0;
     }
 }
+
+.showXs {
+    display: none;
+}
+
+/* The smallest phones: logo, Sign up and the menu button fill the header */
+@media (max-width: 370px) {
+    .hideXs {
+        display: none;
+    }
+
+    .showXs {
+        display: block;
+    }
+}

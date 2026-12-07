@@ -26,6 +26,9 @@ export type Payment = {
 
 export type PaymentDetails = Payment & { events: WebhookEvent[] };
 
+/** How many payments each status has, and all of them */
+export type PaymentCounts = Record<PaymentStatus | 'all', number>;
+
 /** A page of a list, like Stripe's list objects */
 export type Page<T> = {
     object: 'list';

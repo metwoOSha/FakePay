@@ -76,6 +76,18 @@ describe('Auth', () => {
         await agent.get('/api/auth/me').expect(401);
     });
 
+    it('tells the site who is logged in, and null for a visitor without a 401', async () => {
+        const { body: visitor } = await api().get('/api/auth/session').expect(200);
+        expect(visitor).toEqual({ user: null });
+        await api().get('/api/auth/session').set('Cookie', 'fp_session=made-up').expect(200, { user: null });
+
+        const agent = request.agent(app.getHttpServer());
+        await agent.post('/api/auth/login').send({ email, password }).expect(200);
+        const { body } = await agent.get('/api/auth/session').expect(200);
+        expect(body.user).toMatchObject({ email });
+        expect(body.user).not.toHaveProperty('passwordHash');
+    });
+
     it('turns down forms from other sites', async () => {
         await api().post('/api/auth/login').set('Origin', 'https://evil.example.com').send({ email, password }).expect(403);
     });

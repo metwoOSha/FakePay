@@ -1,4 +1,12 @@
-import { BadRequestException, ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+    BadRequestException,
+    ConflictException,
+    Inject,
+    Injectable,
+    Logger,
+    ServiceUnavailableException,
+    UnauthorizedException,
+} from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
 import type { User } from '../../generated/prisma/client.js';
@@ -21,6 +29,8 @@ export function toUserJson(user: User) {
 
 @Injectable()
 export class AuthService {
+    private readonly logger = new Logger(AuthService.name);
+
     constructor(
         private readonly prismaService: PrismaService,
         private readonly mailService: MailService,
@@ -73,17 +83,27 @@ export class AuthService {
 
         const link = `${this.config.publicUrl}/reset-password?token=${token}`;
 
-        await this.mailService.send({
-            to: user.email,
-            subject: 'Reset your FakePay password',
-            text: [
-                'Someone asked to reset the password of your FakePay account.',
-                '',
-                `Set a new password: ${link}`,
-                '',
-                "The link works once and for 30 minutes. If it wasn't you, ignore this email: your password stays the same.",
-            ].join('\n'),
-        });
+        await this.sendResetEmail(user.email, link);
+    }
+
+    /** The mail service can be down: say so plainly instead of a bare 500, the cause goes to the log */
+    private async sendResetEmail(to: string, link: string) {
+        try {
+            await this.mailService.send({
+                to,
+                subject: 'Reset your FakePay password',
+                text: [
+                    'Someone asked to reset the password of your FakePay account.',
+                    '',
+                    `Set a new password: ${link}`,
+                    '',
+                    "The link works once and for 30 minutes. If it wasn't you, ignore this email: your password stays the same.",
+                ].join('\n'),
+            });
+        } catch (error) {
+            this.logger.error(`Reset email to ${to} not sent: ${error instanceof Error ? error.message : String(error)}`);
+            throw new ServiceUnavailableException("Couldn't send the email right now. Try again in a minute.");
+        }
     }
 
     /** Set a new password with the link from the email. Every other login ends; this browser stays logged in. */
@@ -105,6 +125,8 @@ export class AuthService {
                 throw new BadRequestException('This reset link is invalid or has expired. Ask for a new one.');
             }
 
+            // Older links from other emails stop working too: whoever has an old email can't reset again
+            await tx.passwordReset.updateMany({ where: { userId: reset.userId, usedAt: null }, data: { usedAt: new Date() } });
             await tx.session.deleteMany({ where: { userId: reset.userId } });
             return tx.user.update({ where: { id: reset.userId }, data: { passwordHash } });
         });

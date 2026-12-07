@@ -32,7 +32,7 @@ export default function PaymentsPage() {
     const orderReference = useDebounced(order.trim()) || undefined;
 
     const { data, isPending, error, refetch } = usePayments(project.id, { status, orderReference, page, limit: LIMIT });
-    const counts = usePaymentCounts(project.id, orderReference);
+    const { data: counts } = usePaymentCounts(project.id, orderReference);
 
     /** Change the filters; every change starts again from the first page */
     function update(next: { status?: PaymentStatus; order?: string; page?: number }) {
@@ -45,7 +45,7 @@ export default function PaymentsPage() {
         setParams(search, { replace: true });
     }
 
-    const noPaymentsAtAll = counts.all === 0 && !orderReference;
+    const noPaymentsAtAll = counts?.all === 0 && !orderReference;
     const first = data && data.total > 0 ? (data.page - 1) * data.limit + 1 : 0;
     const last = data ? first + data.data.length - 1 : 0;
 
@@ -102,7 +102,13 @@ export default function PaymentsPage() {
                                 aria-pressed={status === item}
                                 onClick={() => update({ status: item })}
                             >
-                                {item ? PAYMENT_STATUS[item].label : 'All'} <span className={cls.count}>{counts[item ?? 'all'] ?? ''}</span>
+                                {item ? PAYMENT_STATUS[item].label : 'All'}{' '}
+                                {/* The number's place is kept while it loads, so the buttons don't jump */}
+                                {counts ? (
+                                    <span className={cls.count}>{counts[item ?? 'all']}</span>
+                                ) : (
+                                    <span className={clsx(cls.count, cls.countLoading)} aria-hidden="true" />
+                                )}
                             </button>
                         ))}
                     </fieldset>

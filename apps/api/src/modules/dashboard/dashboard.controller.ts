@@ -5,7 +5,7 @@ import { SameOriginGuard } from '../../common/guards/same-origin.guard.js';
 import { SessionGuard } from '../../common/guards/session.guard.js';
 import { ListEventsQueryDto } from '../events/dto/list-events-query.dto.js';
 import { EventsService } from '../events/events.service.js';
-import { ListPaymentsQueryDto } from '../payments/dto/list-payments-query.dto.js';
+import { ListPaymentsQueryDto, PaymentCountsQueryDto } from '../payments/dto/list-payments-query.dto.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { CurrentProject } from '../projects/current-project.decorator.js';
 import { ProjectAccessGuard } from '../projects/project-access.guard.js';
@@ -26,6 +26,12 @@ export class DashboardController {
     }
 
     /** A payment with its webhooks, oldest first */
+    /** For the filter buttons: how many payments each status has */
+    @Get('payments/counts')
+    counts(@CurrentProject() project: Project, @Query() query: PaymentCountsQueryDto) {
+        return this.paymentsService.counts(project, query.orderReference);
+    }
+
     @Get('payments/:paymentId')
     async payment(@CurrentProject() project: Project, @Param('paymentId') paymentId: string) {
         const payment = await this.paymentsService.findOne(project, paymentId);

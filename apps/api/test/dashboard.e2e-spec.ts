@@ -67,6 +67,16 @@ describe('Dashboard API', () => {
         await agent.get(`/api/projects/${projectId}/payments?status=failed`).expect(400);
     });
 
+    it('counts payments by status in one answer', async () => {
+        const { body: counts } = await agent.get(`/api/projects/${projectId}/payments/counts`).expect(200);
+        expect(counts).toEqual({ all: 2, pending: 1, succeeded: 1, expired: 0, refunded: 0 });
+
+        const { body: forOrder } = await agent.get(`/api/projects/${projectId}/payments/counts?orderReference=ORDER-2`).expect(200);
+        expect(forOrder).toEqual({ all: 1, pending: 0, succeeded: 1, expired: 0, refunded: 0 });
+
+        await otherAgent.get(`/api/projects/${projectId}/payments/counts`).expect(404);
+    });
+
     it('shows a payment with its webhooks, and refunds it', async () => {
         const payment = await createPayment();
         await pay(app, payment.id);

@@ -16,3 +16,11 @@ export class ListPaymentsQueryDto extends PageQueryDto {
     @MaxLength(100)
     orderReference?: string;
 }
+
+export class PaymentCountsQueryDto {
+    @ApiPropertyOptional({ example: '5D3E0A9B', description: 'Count only the payments for this order reference' })
+    @IsOptional()
+    @IsString()
+    @MaxLength(100)
+    orderReference?: string;
+}

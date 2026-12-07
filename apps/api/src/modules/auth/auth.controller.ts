@@ -64,6 +64,18 @@ export class AuthController {
         return user;
     }
 
+    /**
+     * Who is logged in, or null: the site asks on every page, and a visitor who isn't logged in
+     * is a normal answer here, not an error (no red 401 in the browser's console)
+     */
+    @Get('session')
+    @SkipThrottle({ auth: true })
+    async session(@Req() req: Request) {
+        const token = readCookie(req.headers.cookie, SESSION_COOKIE);
+        const user = token ? await this.authService.findUserBySession(token) : null;
+        return { user: user ? toUserJson(user) : null };
+    }
+
     @Get('me')
     @SkipThrottle({ auth: true })
     @UseGuards(SessionGuard)

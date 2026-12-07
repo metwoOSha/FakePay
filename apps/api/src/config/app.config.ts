@@ -9,6 +9,8 @@ export const appConfig = registerAs('app', () => ({
     adminToken: process.env.ADMIN_TOKEN as string,
     authRateLimit: Number(process.env.AUTH_RATE_LIMIT ?? 10),
     trustProxyHops: Number(process.env.TRUST_PROXY_HOPS ?? 1),
+    /** Webhooks to localhost and private networks: fine while developing, never on a public server */
+    allowPrivateWebhooks: (process.env.NODE_ENV ?? NodeEnv.Development) !== NodeEnv.Production,
 }));
 
 export type AppConfig = ConfigType<typeof appConfig>;

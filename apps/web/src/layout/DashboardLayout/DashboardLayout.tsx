@@ -9,6 +9,7 @@ import { useLogout } from '@/hooks/useAuth';
 import { useProjects } from '@/hooks/useProjects';
 import { rememberProject } from '@/utils/last-project';
 import cls from './DashboardLayout.module.css';
+import DashboardSkeleton from './DashboardSkeleton';
 import ProjectSwitcher from './ProjectSwitcher';
 
 /** One project's dashboard: the side menu with the project switcher, the page on the right. */
@@ -23,7 +24,7 @@ export default function DashboardLayout() {
         if (project) rememberProject(project.id);
     }, [project]);
 
-    if (isPending) return null;
+    if (isPending) return <DashboardSkeleton />;
     // Someone else's or a deleted project: back to the list
     if (!project) return <Navigate to="/projects" replace />;
 

@@ -174,3 +174,10 @@
         font-size: 24px;
     }
 }
+
+/* Phones under ~370px (iPhone SE, small Androids): the whole card a bit smaller, so it fits beside the margins */
+@media (max-width: 370px) {
+    .stage {
+        zoom: 0.84;
+    }
+}

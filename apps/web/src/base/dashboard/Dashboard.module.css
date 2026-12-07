@@ -73,8 +73,30 @@
 }
 
 .count {
+    display: inline-block;
+    min-width: 2ch;
     opacity: 0.7;
     font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+
+/* The selected button already tints the number: full strength keeps it readable */
+.filter[aria-pressed='true'] .count {
+    opacity: 1;
+}
+
+.countLoading {
+    height: 0.8em;
+    border-radius: var(--radius-small);
+    background: var(--color-skeleton);
+    vertical-align: -0.05em;
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.5;
+    }
 }
 
 /* Tables: rows turn into small cards on narrow screens */
@@ -188,6 +210,14 @@
         display: block;
         font-size: var(--text-tiny);
         color: var(--color-text-muted);
+    }
+
+    /* Long ids (pay_…) end in "…" inside the half-width cell instead of running past the card */
+    .table td.num a {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 }
 
