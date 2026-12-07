@@ -70,6 +70,33 @@
     border-bottom: 1px solid var(--color-line-soft);
     background: var(--color-page);
     box-shadow: 0 18px 36px rgb(0 0 0 / 0.18);
+    transform-origin: top;
+    animation: menu-in 0.2s var(--ease-out) both;
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
+.burger svg {
+    transition: transform 0.2s var(--ease-out);
+}
+
+.burger[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .menu {
+        animation: none;
+    }
+
+    .burger svg {
+        transition: none;
+    }
 }
 
 .menu a {
