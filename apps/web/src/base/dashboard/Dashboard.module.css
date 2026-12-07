@@ -211,6 +211,14 @@
         font-size: var(--text-tiny);
         color: var(--color-text-muted);
     }
+
+    /* Long ids (pay_…) end in "…" inside the half-width cell instead of running past the card */
+    .table td.num a {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 /* Pager */
