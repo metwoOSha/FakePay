@@ -32,7 +32,7 @@ export default function PaymentsPage() {
     const orderReference = useDebounced(order.trim()) || undefined;
 
     const { data, isPending, error, refetch } = usePayments(project.id, { status, orderReference, page, limit: LIMIT });
-    const { data: counts } = usePaymentCounts(project.id, orderReference);
+    const { data: counts, isError: countsFailed } = usePaymentCounts(project.id, orderReference);
 
     /** Change the filters; every change starts again from the first page */
     function update(next: { status?: PaymentStatus; order?: string; page?: number }) {
@@ -106,7 +106,8 @@ export default function PaymentsPage() {
                                 {/* The number's place is kept while it loads, so the buttons don't jump */}
                                 {counts ? (
                                     <span className={cls.count}>{counts[item ?? 'all']}</span>
-                                ) : (
+                                ) : countsFailed ? null : (
+                                    // No numbers if they couldn't load: the buttons still filter
                                     <span className={clsx(cls.count, cls.countLoading)} aria-hidden="true" />
                                 )}
                             </button>
