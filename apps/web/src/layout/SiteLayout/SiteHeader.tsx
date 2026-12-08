@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 import Button from '@/components/Button/Button';
 import Icon from '@/components/Icon/Icon';
@@ -23,8 +23,27 @@ function NavItems() {
 export default function SiteHeader() {
     const { data: user } = useMe();
     const [open, setOpen] = useState(false);
+    const headerRef = useRef<HTMLElement>(null);
+
+    // The open menu closes with Escape or a tap anywhere outside the header
+    useEffect(() => {
+        if (!open) return;
+
+        const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+        const onPointer = (event: PointerEvent) => {
+            if (!headerRef.current?.contains(event.target as Node)) setOpen(false);
+        };
+
+        document.addEventListener('keydown', onKey);
+        document.addEventListener('pointerdown', onPointer);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.removeEventListener('pointerdown', onPointer);
+        };
+    }, [open]);
+
     return (
-        <header className={cls.header}>
+        <header ref={headerRef} className={cls.header}>
             <PageContainer className={cls.bar}>
                 <Logo />
                 <nav className={clsx(cls.nav, cls.hideMd)} aria-label="Main">

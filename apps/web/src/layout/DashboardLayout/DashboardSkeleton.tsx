@@ -13,7 +13,6 @@ export default function DashboardSkeleton() {
                         <LogoMark size={24} />
                         <span>FakePay</span>
                     </span>
-                    <span className={cls.demo}>Demo</span>
                     <span className={cls.burger} aria-hidden="true">
                         <Icon name="menu" size={20} />
                     </span>
