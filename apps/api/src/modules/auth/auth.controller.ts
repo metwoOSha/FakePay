@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -9,6 +9,7 @@ import { SessionGuard } from '../../common/guards/session.guard.js';
 import { readCookie } from '../../common/utils/cookies.js';
 import { type AppConfig, appConfig } from '../../config/index.js';
 import { AuthService, toUserJson } from './auth.service.js';
+import { ChangeEmailDto, ChangePasswordDto, UpdateProfileDto } from './dto/account.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
@@ -81,5 +82,27 @@ export class AuthController {
     @UseGuards(SessionGuard)
     me(@CurrentUser() user: User) {
         return toUserJson(user);
+    }
+
+    @Patch('profile')
+    @SkipThrottle({ auth: true })
+    @UseGuards(SessionGuard)
+    updateProfile(@CurrentUser() user: User, @Body() dto: UpdateProfileDto) {
+        return this.authService.updateProfile(user, dto);
+    }
+
+    /** Needs the current password; counts towards the login limit, so it can't be used to guess it */
+    @Patch('email')
+    @UseGuards(SessionGuard)
+    changeEmail(@CurrentUser() user: User, @Body() dto: ChangeEmailDto) {
+        return this.authService.changeEmail(user, dto);
+    }
+
+    @Patch('password')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @UseGuards(SessionGuard)
+    async changePassword(@CurrentUser() user: User, @Body() dto: ChangePasswordDto, @Req() req: Request) {
+        // SessionGuard let the request in, so the cookie is there
+        await this.authService.changePassword(user, dto, readCookie(req.headers.cookie, SESSION_COOKIE) ?? '');
     }
 }

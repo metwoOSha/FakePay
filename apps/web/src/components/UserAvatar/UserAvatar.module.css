@@ -1,0 +1,21 @@
+.avatar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-brand);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.md {
+    width: 32px;
+    height: 32px;
+}
+
+.sm {
+    width: 26px;
+    height: 26px;
+    font-size: var(--text-small);
+}

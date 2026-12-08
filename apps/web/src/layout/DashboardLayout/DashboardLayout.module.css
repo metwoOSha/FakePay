@@ -102,6 +102,42 @@
     color: var(--color-text);
 }
 
+/* Who is logged in: the badge, the name and the email, opens the Account page */
+.footer .account {
+    gap: 10px;
+    min-height: 52px;
+    margin-bottom: 4px;
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+}
+
+.footer .account:hover,
+.footer .account[aria-current='page'] {
+    background: var(--color-primary-soft);
+}
+
+.accountText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.accountName,
+.accountEmail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.accountName {
+    font-weight: 600;
+}
+
+.accountEmail {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+}
+
 /* Project switcher */
 .switcher {
     position: relative;
