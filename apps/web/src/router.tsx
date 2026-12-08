@@ -25,7 +25,10 @@ export const router = createBrowserRouter([
             { path: '/dashboard', lazy: page(() => import('@/base/dashboard/Home/DashboardHome')) },
             {
                 lazy: page(() => import('@/layout/AccountLayout/AccountLayout')),
-                children: [{ path: '/projects', lazy: page(() => import('@/base/dashboard/Projects/ProjectsPage')) }],
+                children: [
+                    { path: '/projects', lazy: page(() => import('@/base/dashboard/Projects/ProjectsPage')) },
+                    { path: '/account', lazy: page(() => import('@/base/dashboard/Account/AccountPage')) },
+                ],
             },
             {
                 path: '/projects/:projectId',

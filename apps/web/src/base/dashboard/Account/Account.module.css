@@ -1,0 +1,46 @@
+.page {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 40px 32px 80px;
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    color: var(--color-text-muted);
+    font-size: var(--text-ui);
+    text-decoration: none;
+}
+
+.back:hover {
+    color: var(--color-text);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.form > button {
+    align-self: flex-start;
+}
+
+.saved {
+    display: block;
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: 24px 16px 64px;
+    }
+}
