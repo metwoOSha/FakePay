@@ -3,6 +3,8 @@ model User {
     id           String   @id
     /// Stored lowercased, so "Dima@x.com" and "dima@x.com" are one account
     email        String   @unique
+    /// What the dashboard calls the person; empty until they set it
+    name         String?
     /// argon2 hash; the password itself is never stored
     passwordHash String   @map("password_hash")
     createdAt    DateTime @default(now()) @map("created_at")
