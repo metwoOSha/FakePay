@@ -15,6 +15,7 @@ import { isUniqueViolation } from '../../common/utils/prisma-errors.js';
 import { type AppConfig, appConfig } from '../../config/index.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { MailService } from '../mail/mail.service.js';
+import type { ChangeEmailDto, ChangePasswordDto, UpdateProfileDto } from './dto/account.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { ResetPasswordDto } from './dto/reset-password.dto.js';
 import type { SignupDto } from './dto/signup.dto.js';
@@ -24,7 +25,7 @@ const RESET_TTL_MS = 30 * 60_000;
 
 /** What the dashboard may know about a user: never the password hash */
 export function toUserJson(user: User) {
-    return { id: user.id, object: 'user' as const, email: user.email, createdAt: user.createdAt.toISOString() };
+    return { id: user.id, object: 'user' as const, email: user.email, name: user.name, createdAt: user.createdAt.toISOString() };
 }
 
 @Injectable()
@@ -132,6 +133,45 @@ export class AuthService {
         });
 
         return { user: toUserJson(user), token: await this.createSession(user.id) };
+    }
+
+    async updateProfile(user: User, dto: UpdateProfileDto) {
+        const updated = await this.prismaService.user.update({ where: { id: user.id }, data: { name: dto.name || null } });
+        return toUserJson(updated);
+    }
+
+    async changeEmail(user: User, dto: ChangeEmailDto) {
+        await this.checkPassword(user, dto.password);
+        if (dto.email === user.email) return toUserJson(user);
+
+        try {
+            const updated = await this.prismaService.user.update({ where: { id: user.id }, data: { email: dto.email } });
+            return toUserJson(updated);
+        } catch (error) {
+            if (isUniqueViolation(error)) {
+                throw new ConflictException('This email already has an account');
+            }
+            throw error;
+        }
+    }
+
+    /** A new password logs out every other browser; the one that changed it stays in */
+    async changePassword(user: User, dto: ChangePasswordDto, currentToken: string) {
+        await this.checkPassword(user, dto.currentPassword);
+        const passwordHash = await argon2.hash(dto.newPassword);
+
+        await this.prismaService.$transaction([
+            this.prismaService.user.update({ where: { id: user.id }, data: { passwordHash } }),
+            this.prismaService.session.deleteMany({ where: { userId: user.id, tokenHash: { not: this.hashToken(currentToken) } } }),
+            this.prismaService.passwordReset.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }),
+        ]);
+    }
+
+    /** A wrong password is a form error (400), not a 401: the person stays logged in */
+    private async checkPassword(user: User, password: string) {
+        if (!(await argon2.verify(user.passwordHash, password))) {
+            throw new BadRequestException('The current password is wrong');
+        }
     }
 
     /** The user behind a session cookie, or null when it is unknown or ran out */
