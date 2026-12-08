@@ -8,8 +8,21 @@
 
 .who {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 10px 0 6px;
+    border-radius: var(--radius-pill);
     font-size: var(--text-ui);
     color: var(--color-text-muted);
+    text-decoration: none;
+}
+
+.who:hover,
+.who[aria-current='page'] {
+    background: var(--color-primary-soft);
+    color: var(--color-text);
 }
 
 .logout {
@@ -30,11 +43,8 @@
         padding: 14px 16px;
     }
 
-    .who {
+    /* Only the round badge on phones */
+    .whoName {
         display: none;
-    }
-
-    .top > :nth-child(3) {
-        margin-left: auto;
     }
 }

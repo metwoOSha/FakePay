@@ -4,8 +4,9 @@ import { Link, Navigate, NavLink, Outlet, useParams } from 'react-router';
 import Icon from '@/components/Icon/Icon';
 import { LogoMark } from '@/components/Logo/Logo';
 import ThemeToggle from '@/components/ThemeToggle/ThemeToggle';
+import UserAvatar, { displayName } from '@/components/UserAvatar/UserAvatar';
 import { LINKS } from '@/config/links';
-import { useLogout } from '@/hooks/useAuth';
+import { useLogout, useMe } from '@/hooks/useAuth';
 import { useProjects } from '@/hooks/useProjects';
 import { rememberProject } from '@/utils/last-project';
 import cls from './DashboardLayout.module.css';
@@ -16,6 +17,7 @@ import ProjectSwitcher from './ProjectSwitcher';
 export default function DashboardLayout() {
     const { projectId = '' } = useParams();
     const { data: projects, isPending } = useProjects();
+    const { data: user } = useMe();
     const logout = useLogout();
     const [menuOpen, setMenuOpen] = useState(false);
     const project = projects?.find((item) => item.id === projectId);
@@ -63,6 +65,15 @@ export default function DashboardLayout() {
                 </div>
 
                 <div className={clsx(cls.collapse, cls.footer)}>
+                    {user && (
+                        <NavLink to="/account" className={cls.account}>
+                            <UserAvatar user={user} />
+                            <span className={cls.accountText}>
+                                <span className={cls.accountName}>{displayName(user)}</span>
+                                {user.name && <span className={cls.accountEmail}>{user.email}</span>}
+                            </span>
+                        </NavLink>
+                    )}
                     <ThemeToggle variant="labelled" />
                     <Link to={LINKS.docs}>Docs</Link>
                     <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
