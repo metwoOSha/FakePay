@@ -1,0 +1,282 @@
+---
+title: "Quickstart"
+description: "Take your first payment in about ten minutes. Your server creates a payment, the buyer pays on the FakePay page, and a signed webhook tells your server it's paid."
+---
+
+
+<Callout>
+FakePay moves no money. Any 16-digit card number pays. Use it for pet projects, demos and tests, never with a real card.
+</Callout>
+
+<Step n={1} of={4} />
+
+## Create a project
+
+[Sign up](/signup), then press **New project** and name it after your app. FakePay shows two secrets:
+
+| Secret | Looks like | What it's for |
+|---|---|---|
+| Secret key | `sk_test_…` | Your server sends it with every API request. |
+| Webhook secret | `whsec_…` | Your server checks webhook signatures with it. |
+
+The secret key is shown once: copy it before you close the dialog. If you lose it, rotate it in the project's **Settings**. The webhook secret stays in **Settings**.
+
+<Step n={2} of={4} />
+
+## Add the secrets to your server
+
+```ini title=".env"
+FAKEPAY_URL=https://fakepay-dev.vercel.app
+FAKEPAY_KEY=sk_test_…
+FAKEPAY_WEBHOOK_SECRET=whsec_…
+```
+
+Read them on the server only. Never put them in frontend code or a public repository.
+
+<Step n={3} of={4} />
+
+## Create a payment and send the buyer to it
+
+When the buyer presses **Pay** in your app, your server creates a payment and redirects the buyer to its `checkoutUrl`. Amounts are in minor units: `45000` is ₴450.00.
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/payments" \
+  -H "Authorization: Bearer $FAKEPAY_KEY" \
+  -H "Idempotency-Key: order-3f2b8c1e" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 45000,
+    "currency": "UAH",
+    "orderReference": "5D3E0A9B",
+    "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+    "cancelUrl": "https://myshop.dev/orders/3f2b8c1e"
+  }'
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+    'Idempotency-Key': `order-${order.id}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    amount: 45000,
+    currency: 'UAH',
+    orderReference: order.code,
+    successUrl: `${APP_URL}/orders/${order.id}?paid=1`,
+    cancelUrl: `${APP_URL}/orders/${order.id}`,
+  }),
+});
+const payment = await res.json();
+```
+
+```python tab="python" title="Python"
+import os, requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+        "Idempotency-Key": f"order-{order.id}",
+    },
+    json={
+        "amount": 45000,
+        "currency": "UAH",
+        "orderReference": order.code,
+        "successUrl": f"{APP_URL}/orders/{order.id}?paid=1",
+        "cancelUrl": f"{APP_URL}/orders/{order.id}",
+    },
+)
+payment = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/payments', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+        'Idempotency-Key' => "order-{$order->id}",
+    ],
+    'json' => [
+        'amount' => 45000,
+        'currency' => 'UAH',
+        'orderReference' => $order->code,
+        'successUrl' => "{$appUrl}/orders/{$order->id}?paid=1",
+        'cancelUrl' => "{$appUrl}/orders/{$order->id}",
+    ],
+]);
+$payment = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+body, _ := json.Marshal(map[string]any{
+	"amount":         45000,
+	"currency":       "UAH",
+	"orderReference": order.Code,
+	"successUrl":     appURL + "/orders/" + order.ID + "?paid=1",
+	"cancelUrl":      appURL + "/orders/" + order.ID,
+})
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/payments", bytes.NewReader(body))
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+req.Header.Set("Idempotency-Key", "order-"+order.ID)
+req.Header.Set("Content-Type", "application/json")
+res, err := http.DefaultClient.Do(req)
+```
+
+```java tab="java" title="Java"
+var body = """
+    {"amount": 45000, "currency": "UAH", "orderReference": "%s",
+     "successUrl": "%s/orders/%s?paid=1", "cancelUrl": "%s/orders/%s"}
+    """.formatted(order.code(), appUrl, order.id(), appUrl, order.id());
+
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .header("Idempotency-Key", "order-" + order.id())
+    .header("Content-Type", "application/json")
+    .POST(HttpRequest.BodyPublishers.ofString(body))
+    .build();
+var response = HttpClient.newHttpClient().send(request, BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments")
+{
+    Content = JsonContent.Create(new
+    {
+        amount = 45000,
+        currency = "UAH",
+        orderReference = order.Code,
+        successUrl = $"{appUrl}/orders/{order.Id}?paid=1",
+        cancelUrl = $"{appUrl}/orders/{order.Id}",
+    }),
+};
+request.Headers.Add("Idempotency-Key", $"order-{order.Id}");
+var response = await fakepay.SendAsync(request);
+var payment = await response.Content.ReadFromJsonAsync<Payment>();
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch('FAKEPAY_URL')}/v1/payments")
+res = Net::HTTP.post(uri, {
+  amount: 45000,
+  currency: "UAH",
+  orderReference: order.code,
+  successUrl: "#{APP_URL}/orders/#{order.id}?paid=1",
+  cancelUrl: "#{APP_URL}/orders/#{order.id}",
+}.to_json, {
+  "Authorization" => "Bearer #{ENV.fetch('FAKEPAY_KEY')}",
+  "Idempotency-Key" => "order-#{order.id}",
+  "Content-Type" => "application/json",
+})
+payment = JSON.parse(res.body)
+```
+</CodeTabs>
+
+The payment starts as `pending`. After paying, the buyer comes back to `successUrl` with `?payment_id=pay_…` added. Don't mark the order paid there: anyone can open that URL by hand. Wait for the webhook.
+
+<Step n={4} of={4} />
+
+## Handle the webhook
+
+In the project's **Settings**, set the webhook URL to an endpoint on your server, such as `https://api.myshop.dev/webhooks/fakepay`. FakePay sends a signed `POST` there each time a payment changes.
+
+Read the raw body, check the signature, then update the order:
+
+<CodeTabs group="framework" label="Framework">
+```javascript tab="express" title="Express" file="server.js"
+app.post('/webhooks/fakepay', express.raw({ type: 'application/json' }), async (req, res) => {
+  const signature = req.get('FakePay-Signature') ?? '';
+  if (!verifyFakePaySignature(req.body.toString(), signature, process.env.FAKEPAY_WEBHOOK_SECRET)) {
+    return res.status(400).send('Bad signature');
+  }
+
+  const event = JSON.parse(req.body);
+  await handleEvent(event);
+  res.sendStatus(200);
+});
+```
+
+```typescript tab="nest" title="NestJS" file="webhooks.controller.ts"
+// main.ts: NestFactory.create(AppModule, { rawBody: true })
+
+@Post('webhooks/fakepay')
+@HttpCode(200)
+async receive(@Req() req: RawBodyRequest<Request>, @Headers('fakepay-signature') signature = '') {
+  const raw = req.rawBody!.toString();
+  if (!verifyFakePaySignature(raw, signature, this.webhookSecret)) {
+    throw new BadRequestException('Bad signature');
+  }
+  await this.payments.handleEvent(JSON.parse(raw));
+}
+```
+
+```typescript tab="next" title="Next.js" file="app/api/webhooks/fakepay/route.ts"
+export async function POST(req: Request) {
+  const raw = await req.text();
+  const signature = req.headers.get('fakepay-signature') ?? '';
+  if (!verifyFakePaySignature(raw, signature, process.env.FAKEPAY_WEBHOOK_SECRET!)) {
+    return new Response('Bad signature', { status: 400 });
+  }
+
+  await handleEvent(JSON.parse(raw));
+  return new Response(null, { status: 200 });
+}
+```
+
+```python tab="fastapi" title="FastAPI" file="main.py"
+@app.post("/webhooks/fakepay")
+async def fakepay_webhook(request: Request):
+    raw = await request.body()
+    signature = request.headers.get("fakepay-signature", "")
+    if not verify_fakepay_signature(raw, signature, settings.fakepay_webhook_secret):
+        raise HTTPException(status_code=400, detail="Bad signature")
+
+    await handle_event(json.loads(raw))
+    return Response(status_code=200)
+```
+
+```php tab="laravel" title="Laravel" file="routes/api.php"
+Route::post('/webhooks/fakepay', function (Request $request) {
+    $raw = $request->getContent();
+    $signature = $request->header('FakePay-Signature', '');
+    if (! verifyFakePaySignature($raw, $signature, config('services.fakepay.webhook_secret'))) {
+        abort(400, 'Bad signature');
+    }
+
+    handleEvent(json_decode($raw, true));
+    return response()->noContent(200);
+});
+```
+</CodeTabs>
+
+`verifyFakePaySignature` is about ten lines: copy it for your language from [Verify signatures](/docs/webhooks/signatures). Then handle the events you need:
+
+| Event | What to do |
+|---|---|
+| `payment.succeeded` | Mark the order paid, send tickets or the receipt. |
+| `payment.expired` | Release what you held: seats, stock. |
+| `payment.refunded` | Mark the order refunded. |
+
+Answer `2xx` quickly. Anything else, or no answer in 10 seconds, and FakePay tries again later.
+
+## Try it
+
+Start your app, create an order and pay with any 16 digits, such as `4242 4242 4242 4242`, any future expiry and any CVC. The payment shows up in the dashboard under **Payments**, with its webhook under **Webhooks**.
+
+Working on `localhost`? FakePay can't reach your laptop. [Open a tunnel](/docs/webhooks/localhost) and use its address as the webhook URL.
+
+## Next steps
+
+<Cards>
+<Card title="Verify signatures" href="/docs/webhooks/signatures">The signature check in eight languages.</Card>
+<Card title="Payment statuses" href="/docs/payments/statuses">What each status means and what to do with it.</Card>
+<Card title="Cancel and expire" href="/docs/payments/cancel">Close a payment when the order is cancelled.</Card>
+<Card title="Your framework" href="/docs/frameworks/nextjs">A complete integration for your stack.</Card>
+</Cards>
