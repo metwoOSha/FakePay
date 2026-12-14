@@ -1,5 +1,4 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { User } from '../../generated/prisma/client.js';
@@ -17,7 +16,6 @@ import { SignupDto } from './dto/signup.dto.js';
 import { SESSION_COOKIE, sessionCookieOptions } from './session-cookie.js';
 
 /** Accounts for the dashboard. The browser keeps the login in an HttpOnly cookie. */
-@ApiExcludeController()
 @UseGuards(SameOriginGuard, ThrottlerGuard)
 @Controller('api/auth')
 export class AuthController {

@@ -1,0 +1,36 @@
+---
+title: "Introduction"
+description: "FakePay is a payment provider for pet projects, demos and tests. It behaves like a real one, but no money ever moves."
+---
+
+
+<Callout>
+FakePay is not a bank and holds no money. Any 16-digit card number pays. Never enter a real card.
+</Callout>
+
+## Why FakePay
+
+A shop, a cinema or a booking app needs a checkout, but a real provider wants a company, a bank account and a review. Test modes of real providers are hidden behind sign-up and only take their own test cards.
+
+FakePay gives you the whole flow with none of that:
+
+- anyone signs up with an email and creates projects, each with its own secret key;
+- your server creates a payment, the buyer pays on a hosted checkout page;
+- a signed webhook tells your server the result, with retries;
+- payments expire on time, you can close them early or refund them;
+- idempotency keys make retries safe, like with Stripe.
+
+The code you write against FakePay is the same kind of code you would write for Stripe or WayForPay, so moving to a real provider later is mostly a change of URLs and field names. [Move to a real provider](/docs/real-provider)
+
+## How these docs are organized
+
+<Cards>
+<Card title="Quickstart" href="/docs/quickstart">Your first payment, end to end, in about ten minutes.</Card>
+<Card title="Guides" href="/docs/payments/create">One task per page: statuses, cancelling, refunds, webhooks.</Card>
+<Card title="Frameworks" href="/docs/frameworks/nextjs">A full integration for Next.js, NestJS, Express, Laravel, FastAPI and Spring Boot.</Card>
+<Card title="API reference" href="/docs/api">Every endpoint, parameter and error, with examples in eight languages.</Card>
+</Cards>
+
+## Language of the examples
+
+Code examples come in cURL, Node.js, Python, PHP, Go, Java, C# and Ruby. Pick a language on any code block and every other block on every page follows it. FakePay has no SDK: the examples call the HTTP API directly, so they work with any library.

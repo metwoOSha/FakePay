@@ -1,0 +1,159 @@
+---
+title: "Idempotent requests"
+description: "Send an Idempotency-Key when you create a payment, so a retry after a timeout never makes a second payment."
+---
+
+
+## The problem
+
+Your server sends `POST /v1/payments`, FakePay creates the payment, but the answer gets lost: a timeout, a dropped connection, a restart. Your server retries and now the order has two payments.
+
+## The fix
+
+Send the same `Idempotency-Key` with every try for the same order:
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/payments" \
+  -H "Authorization: Bearer $FAKEPAY_KEY" \
+  -H "Idempotency-Key: order-3f2b8c1e" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 45000,
+    "currency": "UAH",
+    "orderReference": "5D3E0A9B",
+    "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+    "cancelUrl": "https://myshop.dev/orders/3f2b8c1e"
+  }'
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+    'Idempotency-Key': 'order-3f2b8c1e',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    amount: 45000,
+    currency: 'UAH',
+    orderReference: '5D3E0A9B',
+    successUrl: 'https://myshop.dev/orders/3f2b8c1e?paid=1',
+    cancelUrl: 'https://myshop.dev/orders/3f2b8c1e',
+  }),
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+        "Idempotency-Key": "order-3f2b8c1e",
+    },
+    json={
+        "amount": 45000,
+        "currency": "UAH",
+        "orderReference": "5D3E0A9B",
+        "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+        "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/payments', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+        'Idempotency-Key' => 'order-3f2b8c1e',
+    ],
+    'json' => [
+        'amount' => 45000,
+        'currency' => 'UAH',
+        'orderReference' => '5D3E0A9B',
+        'successUrl' => 'https://myshop.dev/orders/3f2b8c1e?paid=1',
+        'cancelUrl' => 'https://myshop.dev/orders/3f2b8c1e',
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+body := strings.NewReader(`{"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e"}`)
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/payments", body)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+req.Header.Set("Idempotency-Key", "order-3f2b8c1e")
+req.Header.Set("Content-Type", "application/json")
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var body = """
+    {"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e"}
+    """;
+
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .header("Idempotency-Key", "order-3f2b8c1e")
+    .header("Content-Type", "application/json")
+    .method("POST", HttpRequest.BodyPublishers.ofString(body))
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments");
+request.Headers.Add("Idempotency-Key", "order-3f2b8c1e");
+request.Content = new StringContent("""
+    {"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e"}
+    """, Encoding.UTF8, "application/json");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+req["Idempotency-Key"] = "order-3f2b8c1e"
+req["Content-Type"] = "application/json"
+req.body = {
+  amount: 45000,
+  currency: "UAH",
+  orderReference: "5D3E0A9B",
+  successUrl: "https://myshop.dev/orders/3f2b8c1e?paid=1",
+  cancelUrl: "https://myshop.dev/orders/3f2b8c1e",
+}.to_json
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+- The second request returns the payment the first one created.
+- The same key with another `amount`, `currency` or `orderReference` answers `409`, because that's almost surely a bug.
+- Two requests with one key at the same moment still create one payment.
+
+## Choosing the key
+
+Use the order id: `order-3f2b8c1e`. If a buyer may start paying for the same order again after the first payment expired, add the attempt: `order-3f2b8c1e-2`. Keys up to 255 characters, per project, and they don't expire.
+
+Expire and refund don't need a key: calling them twice gives the same result. [Reference: Idempotent requests](/docs/api/idempotency)

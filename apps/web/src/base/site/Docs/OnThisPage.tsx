@@ -1,27 +1,27 @@
 import clsx from 'clsx';
-import { useLayoutEffect, useRef, useState } from 'react';
-import cls from './Docs.module.css';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import cls from './DocPage.module.css';
 import { useActiveSection } from './useActiveSection';
 
-type Section = { id: string; title: string };
+export type TocItem = { id: string; title: string; level: 2 | 3 };
 
-/** "On this page": the marker slides to the section being read */
-export default function OnThisPage({ sections }: { sections: readonly Section[] }) {
-    const [ids] = useState(() => sections.map((section) => section.id));
+export default function OnThisPage({ items }: { items: TocItem[] }) {
+    const ids = useMemo(() => items.map((item) => item.id), [items]);
     const { active, select } = useActiveSection(ids);
     const links = useRef(new Map<string, HTMLAnchorElement>());
     const [marker, setMarker] = useState<{ top: number; height: number } | null>(null);
 
-    // Measure the active link, so the marker can move to it
     useLayoutEffect(() => {
         const measure = () => {
             const link = links.current.get(active);
-            if (link) setMarker({ top: link.offsetTop, height: link.offsetHeight });
+            setMarker(link ? { top: link.offsetTop, height: link.offsetHeight } : null);
         };
         measure();
         window.addEventListener('resize', measure);
         return () => window.removeEventListener('resize', measure);
-    }, [active]);
+    }, [active, items]);
+
+    if (items.length === 0) return null;
 
     return (
         <nav className={cls.toc} aria-label="On this page">
@@ -34,19 +34,19 @@ export default function OnThisPage({ sections }: { sections: readonly Section[] 
                         style={{ transform: `translateY(${marker.top}px)`, height: marker.height }}
                     />
                 )}
-                {sections.map((section) => (
+                {items.map((item) => (
                     <a
-                        key={section.id}
+                        key={item.id}
                         ref={(element) => {
-                            if (element) links.current.set(section.id, element);
-                            else links.current.delete(section.id);
+                            if (element) links.current.set(item.id, element);
+                            else links.current.delete(item.id);
                         }}
-                        href={`#${section.id}`}
-                        className={clsx(active === section.id && cls.tocActive)}
-                        aria-current={active === section.id ? 'location' : undefined}
-                        onClick={() => select(section.id)}
+                        href={`#${item.id}`}
+                        className={clsx(item.level === 3 && cls.tocSub, active === item.id && cls.tocActive)}
+                        aria-current={active === item.id ? 'location' : undefined}
+                        onClick={() => select(item.id)}
                     >
-                        {section.title}
+                        {item.title}
                     </a>
                 ))}
             </div>

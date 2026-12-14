@@ -1,0 +1,85 @@
+---
+title: "The event object"
+description: "An event records one change, such as a payment that succeeded. FakePay sends every event to your webhook URL."
+---
+
+<Columns>
+<Column>
+
+## Attributes
+
+<Param name="id" type="string">Unique id, starts with `evt_`. The same id comes in the `FakePay-Event-Id` header: use it to skip duplicates.</Param>
+
+<Param name="object" type="string">Always `"event"`.</Param>
+
+<Param name="type" type="string">What happened: `payment.succeeded`, `payment.expired`, `payment.refunded` or `webhook.test`. [Event types](/docs/api/webhooks/event-types)</Param>
+
+<Param name="createdAt" type="ISO 8601 date">When it happened.</Param>
+
+<Param name="data" type="object">For payment events, `{ payment }` with the [payment object](/docs/api/payments/object) as it was right after the change. For `webhook.test`, `{ message }`.</Param>
+
+<Param name="delivery" type="object">How sending it to your webhook went. Only in API responses, not in the webhook itself.</Param>
+
+### The delivery object
+
+<Param name="status" type="enum">`pending` (waiting for the next try), `delivered` (your endpoint answered 2xx) or `failed` (all tries used, or no webhook URL).</Param>
+
+<Param name="attempts" type="integer">How many times FakePay tried.</Param>
+
+<Param name="lastStatusCode" type="integer | null">The HTTP status of the last try, `null` if there was no answer.</Param>
+
+<Param name="lastError" type="string | null">Why the last try failed, such as a timeout.</Param>
+
+<Param name="nextAttemptAt" type="ISO 8601 date | null">When the next try happens, while `status` is `pending`.</Param>
+
+<Param name="deliveredAt" type="ISO 8601 date | null">When your endpoint answered 2xx.</Param>
+
+</Column>
+<Column sticky>
+
+
+
+```json title="The event object"
+{
+  "id": "evt_Qm3Lw8sTn2VdK5pX9cRf1gHj",
+  "object": "event",
+  "type": "payment.succeeded",
+  "createdAt": "2026-12-14T12:03:41.120Z",
+  "data": {
+    "payment": {
+      "id": "pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+      "object": "payment",
+      "amount": 45000,
+      "currency": "UAH",
+      "status": "succeeded",
+      "orderReference": "5D3E0A9B",
+      "description": "Arrival, 2 tickets",
+      "metadata": {
+        "orderId": "3f2b8c1e"
+      },
+      "checkoutUrl": "https://fakepay-dev.vercel.app/checkout/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+      "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+      "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+      "card": {
+        "brand": "visa",
+        "last4": "4242"
+      },
+      "expiresAt": "2026-12-14T12:30:00.000Z",
+      "paidAt": "2026-12-14T12:03:41.118Z",
+      "refundedAt": null,
+      "createdAt": "2026-12-14T12:00:00.000Z"
+    }
+  },
+  "delivery": {
+    "status": "delivered",
+    "attempts": 1,
+    "lastStatusCode": 200,
+    "lastError": null,
+    "nextAttemptAt": null,
+    "deliveredAt": "2026-12-14T12:03:42.004Z"
+  }
+}
+```
+
+</Column>
+</Columns>

@@ -1,0 +1,100 @@
+---
+title: "Refunds"
+description: "Give a succeeded payment back in full, from your server or from the dashboard."
+---
+
+
+## Refund from your server
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .method("POST", HttpRequest.BodyPublishers.noBody())
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+The payment becomes `refunded`, gets `refundedAt`, and FakePay sends `payment.refunded` to your webhook.
+
+## Refund from the dashboard
+
+Open the payment under **Payments** and press **Refund payment**. Your server gets the same `payment.refunded` webhook, so handle refunds there whichever way they start.
+
+## Rules
+
+- Only `succeeded` payments can be refunded. `pending` and `expired` ones answer `409`.
+- Refunds are always full. There are no partial refunds.
+- A refund can't be undone.
+- Refunding a `refunded` payment returns it unchanged, so the call is safe to retry.

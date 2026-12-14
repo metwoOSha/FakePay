@@ -1,0 +1,48 @@
+---
+title: "How FakePay works"
+description: "Who talks to whom during a payment, and why the webhook, not the redirect, is the source of truth."
+---
+
+
+## The flow
+
+```text title="One payment"
+Your server                       FakePay                         Buyer
+  │ POST /v1/payments ─────────▶  │ creates pay_… (pending)        │
+  │ ◀─────────── checkoutUrl ──── │                                │
+  │ redirect the buyer to checkoutUrl ──────────────────────────▶ │
+  │                               │ ◀──── card on /checkout/pay_… │
+  │                               │ ──── back to your successUrl ▶ │
+  │ ◀── POST webhook, signed ──── │  (retried until you answer 2xx)│
+  │ check the signature, mark the order paid                       │
+```
+
+1. **Your server creates a payment** with the amount, currency and your order reference. FakePay answers with a `checkoutUrl`.
+2. **The buyer pays** on FakePay's checkout page. Any 16 digits pay; nothing is declined.
+3. **FakePay sends the buyer back** to your `successUrl`, with `?payment_id=pay_…` added.
+4. **FakePay sends a webhook** to your server: a signed `POST` with a `payment.succeeded` event. Your server checks the signature and marks the order paid.
+
+## Trust the webhook, not the redirect
+
+The buyer can close the tab before the redirect, lose the connection, or open your `successUrl` by hand. The webhook comes from server to server, is signed, and is retried until your server confirms it. So:
+
+- **Mark orders paid only from the webhook.**
+- On the `successUrl` page, show "Payment received, confirming…" and poll your own server, or [retrieve the payment](/docs/api/payments/retrieve) by the `payment_id` in the URL.
+
+## Statuses
+
+```text title="Payment statuses"
+pending ──▶ succeeded ──▶ refunded
+   │
+   └──────▶ expired
+```
+
+A payment is paid at most once, and only `pending` payments can be paid. [Payment statuses](/docs/payments/statuses)
+
+## What FakePay guarantees
+
+- **No paid payment without its event.** The event is saved in the same database transaction as the change. If one fails, both do.
+- **Webhooks are retried** 8 times over about 10 hours, then you can resend them. [Retries and duplicates](/docs/webhooks/retries)
+- **A double click charges once.** Paying locks the payment, so two submits can't both succeed.
+- **A retried create makes one payment**, with an `Idempotency-Key`. [Idempotent requests](/docs/payments/idempotency)
+- **Secrets are stored as hashes.** Secret keys are shown once; card numbers and CVCs are never stored, only the brand and the last 4 digits.

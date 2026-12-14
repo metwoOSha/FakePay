@@ -1,0 +1,78 @@
+---
+title: "Event types"
+description: "What each event means and when it comes."
+---
+
+<Columns>
+<Column>
+
+## Payment events
+
+| Type | When | `data.payment.status` |
+|---|---|---|
+| `payment.succeeded` | The buyer paid on the checkout page. | `succeeded` |
+| `payment.expired` | `expiresAt` passed before paying, or you called [Expire a payment](/docs/api/payments/expire). | `expired` |
+| `payment.refunded` | You called [Refund a payment](/docs/api/payments/refund) or pressed Refund in the dashboard. | `refunded` |
+
+`data.payment` is the [payment object](/docs/api/payments/object) right after the change, `metadata` included.
+
+## Other events
+
+| Type | When |
+|---|---|
+| `webhook.test` | You pressed **Send test webhook** or called [Send a test webhook](/docs/api/webhooks/test). `data` is `{ message }`. |
+
+## What the webhook looks like
+
+FakePay sends `POST` with a JSON body: the [event object](/docs/api/events/object) without `delivery`. Headers:
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `application/json` |
+| `User-Agent` | `FakePay-Webhooks/1.0` |
+| `FakePay-Event-Id` | The event id, `evt_…` |
+| `FakePay-Signature` | `t=<unix seconds>,v1=<hex>`. [Signatures](/docs/api/webhooks/signatures) |
+
+A payment that expires on its own is noticed within about 15 seconds of `expiresAt`, so `payment.expired` can come a little late.
+
+</Column>
+<Column sticky>
+
+
+
+```json title="payment.succeeded"
+{
+  "id": "evt_Qm3Lw8sTn2VdK5pX9cRf1gHj",
+  "object": "event",
+  "type": "payment.succeeded",
+  "createdAt": "2026-12-14T12:03:41.120Z",
+  "data": {
+    "payment": {
+      "id": "pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+      "object": "payment",
+      "amount": 45000,
+      "currency": "UAH",
+      "status": "succeeded",
+      "orderReference": "5D3E0A9B",
+      "description": "Arrival, 2 tickets",
+      "metadata": {
+        "orderId": "3f2b8c1e"
+      },
+      "checkoutUrl": "https://fakepay-dev.vercel.app/checkout/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+      "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+      "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+      "card": {
+        "brand": "visa",
+        "last4": "4242"
+      },
+      "expiresAt": "2026-12-14T12:30:00.000Z",
+      "paidAt": "2026-12-14T12:03:41.118Z",
+      "refundedAt": null,
+      "createdAt": "2026-12-14T12:00:00.000Z"
+    }
+  }
+}
+```
+
+</Column>
+</Columns>

@@ -1,0 +1,37 @@
+---
+title: "Retries and duplicates"
+description: "FakePay keeps sending a webhook until your server answers 2xx. Here is when, and how to handle the same event twice."
+---
+
+
+## When FakePay retries
+
+A try fails if your endpoint answers anything but `2xx`, takes longer than 10 seconds, or can't be reached. FakePay then tries again after:
+
+| Try | After the previous one |
+|---|---|
+| 2 | 10 seconds |
+| 3 | 30 seconds |
+| 4 | 2 minutes |
+| 5 | 10 minutes |
+| 6 | 30 minutes |
+| 7 | 1 hour |
+| 8 | 3 hours |
+| 9 | 6 hours |
+
+After the ninth try, about 10 hours later, the event is marked **failed**. FakePay also marks an event failed at once if the project has no webhook URL, or the URL points to a private address.
+
+## Resend a failed event
+
+Fixed your endpoint? Resend the event from the dashboard's **Webhooks** page, or with [Resend an event](/docs/api/events/resend). The retries start over. To find what failed, [list events](/docs/api/events/list) with `delivery=failed`.
+
+## Duplicates
+
+If your server saved the event but the answer got lost, FakePay sends it again. Make your handler safe to run twice:
+
+- Save `FakePay-Event-Id` (the same as `event.id`) in a table with a unique index, and skip ids you have.
+- Or make every change idempotent: "mark paid if pending" does nothing the second time.
+
+## Order
+
+Retries mean an older event can arrive after a newer one: `payment.succeeded` might come after `payment.refunded` if the first try failed. Look at `data.payment.status` and never move an order backwards. [Payment statuses](/docs/payments/statuses)

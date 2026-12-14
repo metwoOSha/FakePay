@@ -1,0 +1,115 @@
+---
+title: "Spring Boot"
+description: "Take payments in a Spring Boot app with RestClient, and receive webhooks as a raw String body."
+---
+
+Spring gives you the raw body when the parameter is a `String` annotated with `@RequestBody`: no JSON conversion happens before your check.
+
+<Step n={1} of={3} />
+
+## Set up
+
+```ini title="application.properties"
+fakepay.url=${FAKEPAY_URL}
+fakepay.key=${FAKEPAY_KEY}
+fakepay.webhook-secret=${FAKEPAY_WEBHOOK_SECRET}
+app.url=${APP_URL}
+```
+
+Copy the [Java signature check](/docs/webhooks/signatures) into a `FakePaySignature` class as a static `verify` method.
+
+<Step n={2} of={3} />
+
+## Create a payment
+
+```java title="FakePayClient.java"
+@Component
+public class FakePayClient {
+    private final RestClient client;
+    private final String appUrl;
+
+    public FakePayClient(@Value("${fakepay.url}") String url, @Value("${fakepay.key}") String key, @Value("${app.url}") String appUrl) {
+        this.client = RestClient.builder()
+            .baseUrl(url)
+            .defaultHeader("Authorization", "Bearer " + key)
+            .build();
+        this.appUrl = appUrl;
+    }
+
+    public record Payment(String id, String status, String checkoutUrl) { }
+
+    public Payment createPayment(Order order) {
+        var body = Map.of(
+            "amount", order.getTotalCents(),
+            "currency", "UAH",
+            "orderReference", order.getCode(),
+            "successUrl", appUrl + "/orders/" + order.getId() + "?paid=1",
+            "cancelUrl", appUrl + "/orders/" + order.getId(),
+            "expiresAt", order.getHoldUntil().toString());
+        return client.post()
+            .uri("/v1/payments")
+            .header("Idempotency-Key", "order-" + order.getId())
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(body)
+            .retrieve()
+            .body(Payment.class);
+    }
+}
+```
+
+```java title="PayController.java"
+@PostMapping("/orders/{id}/pay")
+public ResponseEntity<Void> pay(@PathVariable String id) {
+    var order = orders.findById(id).orElseThrow();
+    var payment = fakePay.createPayment(order);
+    orders.attachPayment(order.getId(), payment.id());
+    return ResponseEntity.status(HttpStatus.SEE_OTHER).location(URI.create(payment.checkoutUrl())).build();
+}
+```
+
+<Step n={3} of={3} />
+
+## Receive the webhook
+
+```java title="FakePayWebhookController.java"
+@RestController
+public class FakePayWebhookController {
+    private final ObjectMapper json = new ObjectMapper();
+
+    @Value("${fakepay.webhook-secret}")
+    private String webhookSecret;
+
+    @PostMapping(path = "/webhooks/fakepay", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> receive(@RequestBody String raw, @RequestHeader(name = "FakePay-Signature", defaultValue = "") String signature) throws Exception {
+        if (!FakePaySignature.verify(raw, signature, webhookSecret)) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        JsonNode event = json.readTree(raw);
+        String eventId = event.get("id").asText();
+        if (processedEvents.existsById(eventId)) return ResponseEntity.ok().build();
+
+        String paymentId = event.path("data").path("payment").path("id").asText();
+        switch (event.get("type").asText()) {
+            case "payment.succeeded" -> orders.markPaid(paymentId);
+            case "payment.expired" -> orders.release(paymentId);
+            case "payment.refunded" -> orders.markRefunded(paymentId);
+            default -> { }
+        }
+
+        processedEvents.save(new ProcessedEvent(eventId));
+        return ResponseEntity.ok().build();
+    }
+}
+```
+
+With Spring Security, allow the route without login and leave it out of CSRF: `http.csrf(csrf -> csrf.ignoringRequestMatchers("/webhooks/fakepay"))`.
+
+
+## Next steps
+
+<Cards>
+<Card title="Payment statuses" href="/docs/payments/statuses">What to do with each status.</Card>
+<Card title="Retries and duplicates" href="/docs/webhooks/retries">Handle the same event twice safely.</Card>
+<Card title="Test on localhost" href="/docs/webhooks/localhost">Get webhooks while you develop.</Card>
+</Cards>

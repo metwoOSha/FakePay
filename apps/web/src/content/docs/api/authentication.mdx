@@ -1,0 +1,122 @@
+---
+title: "Authentication"
+description: "Every request from your server carries the project's secret key in the Authorization header."
+---
+
+<Columns>
+<Column>
+
+## The secret key
+
+Each project has one secret key, `sk_test_…`. FakePay shows it once, when the project is created or the key is rotated. FakePay stores only a hash of it, so a lost key can't be shown again: rotate it in the project's **Settings**.
+
+Send it as a bearer token:
+
+```http title="Header"
+Authorization: Bearer sk_test_4fQa…
+```
+
+The key decides which project a request works with. There is no separate project id in the URL.
+
+## Keep it secret
+
+- Keep the key in your server's environment, such as `.env`, never in frontend code or a public repository.
+- If the key leaks, rotate it. The old key stops working at once.
+- Every key is a test key: FakePay has no live mode and moves no money.
+
+## When it fails
+
+A missing header, a wrong key or a rotated key all answer `401`:
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl "$FAKEPAY_URL/v1/project" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/project`, {
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.get(
+    f"{os.environ['FAKEPAY_URL']}/v1/project",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->get('/v1/project', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("GET", os.Getenv("FAKEPAY_URL")+"/v1/project", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/project"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .GET()
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Get, "/v1/project");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/project")
+req = Net::HTTP::Get.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="401 Unauthorized"
+{
+  "statusCode": 401,
+  "message": "Invalid API key",
+  "error": "Unauthorized"
+}
+```
+
+</Column>
+</Columns>

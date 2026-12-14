@@ -1,0 +1,133 @@
+---
+title: "Send a test webhook"
+description: "Sends a webhook.test event to your webhook URL, signed like any other, to check your endpoint and its signature check."
+---
+
+<Columns>
+<Column>
+
+<Endpoint method="POST" path="/v1/webhooks/test" />
+
+## Headers
+
+<Param name="Authorization" type="string" required>`Bearer sk_test_…`, your project's secret key. [Authentication](/docs/api/authentication)</Param>
+
+## Returns
+
+The new [event object](/docs/api/events/object) with `type: "webhook.test"` and HTTP `201`. Watch `delivery` with [Retrieve an event](/docs/api/events/retrieve), or in the dashboard under **Webhooks**.
+
+Your endpoint should answer `2xx` and ignore the event. The dashboard's **Send test webhook** button does the same.
+
+## Errors
+
+| Status | When |
+|---|---|
+| `401` | The secret key is missing, wrong or rotated. |
+
+Every error has the same shape. [Errors](/docs/api/errors)
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/webhooks/test" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/webhooks/test`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/webhooks/test",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/webhooks/test', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/webhooks/test", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/webhooks/test"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .method("POST", HttpRequest.BodyPublishers.noBody())
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/webhooks/test");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/webhooks/test")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="201 Created"
+{
+  "id": "evt_Qm3Lw8sTn2VdK5pX9cRf1gHj",
+  "object": "event",
+  "type": "webhook.test",
+  "createdAt": "2026-12-14T13:00:00.000Z",
+  "data": {
+    "message": "This is a test webhook from FakePay. Answer 2xx to confirm."
+  },
+  "delivery": {
+    "status": "pending",
+    "attempts": 0,
+    "lastStatusCode": null,
+    "lastError": null,
+    "nextAttemptAt": "2026-12-14T13:00:00.000Z",
+    "deliveredAt": null
+  }
+}
+```
+
+</Column>
+</Columns>

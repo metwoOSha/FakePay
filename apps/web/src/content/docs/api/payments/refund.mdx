@@ -1,0 +1,145 @@
+---
+title: "Refund a payment"
+description: "Gives back a succeeded payment in full. FakePay has no partial refunds."
+---
+
+<Columns>
+<Column>
+
+<Endpoint method="POST" path="/v1/payments/{id}/refund" />
+
+## Headers
+
+<Param name="Authorization" type="string" required>`Bearer sk_test_…`, your project's secret key. [Authentication](/docs/api/authentication)</Param>
+
+## Path parameters
+
+<Param name="id" type="string" required>The payment id, `pay_…`.</Param>
+
+## Returns
+
+The [payment object](/docs/api/payments/object) with `status: "refunded"` and `refundedAt` set. A `payment.refunded` event is sent to your webhook.
+
+Refunding a payment that is already `refunded` returns it unchanged, so the call is safe to retry.
+
+## Errors
+
+| Status | When |
+|---|---|
+| `401` | The secret key is missing, wrong or rotated. |
+| `404` | No payment with this id in your project. |
+| `409` | The payment is `pending` or `expired`: there is nothing to give back. |
+
+Every error has the same shape. [Errors](/docs/api/errors)
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .method("POST", HttpRequest.BodyPublishers.noBody())
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/refund")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="200 OK"
+{
+  "id": "pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+  "object": "payment",
+  "amount": 45000,
+  "currency": "UAH",
+  "status": "refunded",
+  "orderReference": "5D3E0A9B",
+  "description": "Arrival, 2 tickets",
+  "metadata": {
+    "orderId": "3f2b8c1e"
+  },
+  "checkoutUrl": "https://fakepay-dev.vercel.app/checkout/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+  "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+  "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+  "card": {
+    "brand": "visa",
+    "last4": "4242"
+  },
+  "expiresAt": "2026-12-14T12:30:00.000Z",
+  "paidAt": "2026-12-14T12:03:41.118Z",
+  "refundedAt": "2026-12-15T09:12:05.880Z",
+  "createdAt": "2026-12-14T12:00:00.000Z"
+}
+```
+
+</Column>
+</Columns>

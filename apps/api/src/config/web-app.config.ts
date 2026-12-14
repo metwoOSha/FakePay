@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 
 /** Paths the API answers itself; everything else is a page of the web app */
-const API_PREFIXES = ['/api/', '/v1/', '/admin/', '/api-reference'];
+const API_PREFIXES = ['/api/', '/v1/', '/admin/'];
 
 const isApiPath = (path: string) => path === '/api' || API_PREFIXES.some((prefix) => path.startsWith(prefix));
 

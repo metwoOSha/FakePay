@@ -1,0 +1,37 @@
+---
+title: "Test webhooks on localhost"
+description: "FakePay can't reach your laptop. A tunnel gives your local server a public address for webhooks."
+---
+
+
+## Why localhost doesn't work
+
+FakePay sends webhooks from its own server on the internet. `http://localhost:3000` there means FakePay itself, so FakePay refuses `localhost` and private addresses like `192.168.…` or `10.…` as a webhook URL.
+
+## Open a tunnel
+
+A tunnel gives your local port a public `https` address and forwards requests to it. Both of these are free:
+
+```bash title="cloudflared"
+cloudflared tunnel --url http://localhost:3000
+```
+
+```bash title="ngrok"
+ngrok http 3000
+```
+
+The tool prints an address such as `https://quiet-river-1234.trycloudflare.com`. Put your webhook path after it and save it as the webhook URL in the project's **Settings**:
+
+```text title="Webhook URL"
+https://quiet-river-1234.trycloudflare.com/webhooks/fakepay
+```
+
+Then press **Send test webhook** on the **Webhooks** page.
+
+<Callout>
+Free tunnel addresses change every time you start the tunnel. Update the webhook URL each time, or use a fixed address from your tunnel provider.
+</Callout>
+
+## Without a tunnel
+
+You can still build the whole flow: create payments, pay them, come back to `successUrl`. Then load the payment with [Retrieve a payment](/docs/api/payments/retrieve) to see its status, and resend the webhooks once a tunnel is up.

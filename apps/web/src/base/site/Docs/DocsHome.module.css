@@ -1,0 +1,346 @@
+.page {
+    padding-top: 64px;
+    padding-bottom: 96px;
+}
+
+.hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    max-width: 760px;
+}
+
+.badge {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-info-bg);
+    color: var(--color-info);
+    font-size: var(--text-tiny);
+    font-weight: 600;
+}
+
+.title {
+    font-size: 52px;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+}
+
+.lead {
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 560px;
+    min-height: 52px;
+    margin-top: 8px;
+    padding: 0 14px 0 18px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-surface);
+    color: var(--color-text-muted);
+    font-size: var(--text-body);
+    text-align: left;
+    transition: border-color 0.15s;
+}
+
+.search:hover {
+    border-color: var(--color-border);
+}
+
+.searchKey {
+    margin-left: auto;
+    padding: 3px 8px;
+    border-radius: var(--radius-small);
+    background: var(--color-surface-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-tiny);
+}
+
+.start {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 48px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 200px;
+    padding: 22px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-surface);
+    text-decoration: none;
+    transition:
+        border-color 0.15s,
+        transform 0.2s var(--ease-out);
+}
+
+.card:hover {
+    border-color: var(--color-brand-text);
+    transform: translateY(-2px);
+}
+
+.cardIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-control);
+    background: var(--color-info-bg);
+    color: var(--color-info);
+}
+
+.cardTitle {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.cardText {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+}
+
+.cardCta {
+    margin-top: auto;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-brand-text);
+}
+
+.split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 40px;
+    margin-top: 64px;
+}
+
+.h2 {
+    margin-bottom: 8px;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+}
+
+.text {
+    margin-bottom: 14px;
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+}
+
+.text code,
+.textMuted code {
+    padding: 2px 6px;
+    border-radius: var(--radius-small);
+    background: var(--color-surface-2);
+    color: var(--color-text);
+    font-size: 0.86em;
+    overflow-wrap: anywhere;
+}
+
+.textMuted {
+    margin-top: 12px;
+    font-size: 15px;
+    color: var(--color-text-muted);
+}
+
+.textMuted a {
+    color: var(--color-brand-text);
+}
+
+.stacks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.stack {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-field);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-surface);
+    text-decoration: none;
+    transition: border-color 0.15s;
+}
+
+.stack:hover {
+    border-color: var(--color-brand-text);
+}
+
+.stackMark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 10px;
+    background: var(--color-surface-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: 600;
+}
+
+.stackText {
+    display: flex;
+    flex-direction: column;
+}
+
+.stackName {
+    font-weight: 600;
+}
+
+.stackNote {
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+}
+
+.popular {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.popular a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    border-bottom: 1px solid var(--color-line-soft);
+    color: var(--color-text-secondary);
+    text-decoration: none;
+}
+
+.popular a::after {
+    content: '→';
+    color: var(--color-text-muted);
+}
+
+.popular a:hover {
+    color: var(--color-text);
+}
+
+.basics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+    margin-top: 64px;
+    padding: 28px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-sheet);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-surface);
+}
+
+.flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text-muted);
+}
+
+.pending,
+.succeeded,
+.expired,
+.neutral {
+    display: inline-flex;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-tiny);
+    font-weight: 600;
+}
+
+.pending {
+    background: var(--color-info-bg);
+    color: var(--color-info);
+}
+
+.succeeded {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.expired {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+
+.neutral {
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+}
+
+.terminal {
+    align-self: start;
+    overflow: hidden;
+    border: 1px solid var(--color-code-line);
+    border-radius: var(--radius-field);
+    background: var(--color-code-bg);
+}
+
+.terminalHead {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-code-line);
+    font-size: var(--text-small);
+    color: var(--color-code-muted);
+}
+
+.terminalCode {
+    margin: 0;
+    padding: 14px 18px 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--color-code-text);
+}
+
+@media (max-width: 980px) {
+    .start,
+    .split,
+    .basics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .title {
+        font-size: 40px;
+    }
+}
+
+@media (max-width: 560px) {
+    .page {
+        padding-top: 40px;
+    }
+
+    .title {
+        font-size: 32px;
+    }
+
+    .stacks {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .basics {
+        padding: 20px;
+    }
+
+    .searchKey {
+        display: none;
+    }
+}

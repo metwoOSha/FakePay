@@ -1,0 +1,40 @@
+---
+title: "Checkout and cards"
+description: "What the buyer sees on FakePay's checkout page, which cards work and what happens after paying."
+---
+
+
+## The checkout page
+
+`checkoutUrl` opens FakePay's checkout: your project's name, the `description`, the amount and a card form, with a clear note that FakePay moves no money. It works in dark and light themes and on phones.
+
+## Which cards work
+
+FakePay is fake: nothing is ever declined.
+
+| Field | Accepted |
+|---|---|
+| Card number | Any 16 digits. No Luhn check. |
+| Expiry | Any month that hasn't passed yet, as `MM / YY`. |
+| CVC | Any 3 digits. |
+| Name | Optional, up to 100 characters. |
+
+The brand comes from the first digits: `4…` is `visa`, `51…55` and `2221…2720` are `mastercard`, anything else is `card`. FakePay keeps only the brand and the last 4 digits; the full number and the CVC are never stored.
+
+<Callout type="warn">
+Never type a real card number. FakePay doesn't charge it, but there is no reason to send real card data anywhere it isn't needed.
+</Callout>
+
+## After paying
+
+The payment becomes `succeeded`, the buyer is sent to your `successUrl` with `?payment_id=pay_…`, and your server gets a `payment.succeeded` webhook. Pressing **Pay** twice charges once.
+
+## When the checkout is closed
+
+| The payment is | The buyer sees |
+|---|---|
+| `succeeded` | "Payment successful" and an automatic return to your `successUrl`. |
+| `expired` | "This payment is closed", with a link back to your `cancelUrl`. |
+| `refunded` | "Payment refunded", with a link back to your `cancelUrl`. |
+
+The **Back** link always leads to your `cancelUrl`.
