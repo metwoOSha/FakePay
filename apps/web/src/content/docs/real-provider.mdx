@@ -1,0 +1,34 @@
+---
+title: "Move to a real provider"
+description: "FakePay follows the same flow as real payment providers. Here is how its pieces map to Stripe and WayForPay."
+---
+
+
+## The flow stays the same
+
+Hosted checkout, a redirect back, and a signed server-to-server notification: that's how Stripe Checkout, WayForPay and most other providers work. If your app handles FakePay correctly, the move is mostly renaming.
+
+## How the pieces map
+
+| FakePay | Stripe | WayForPay |
+|---|---|---|
+| `POST /v1/payments` | Create a Checkout Session | Purchase request (form or API) |
+| `checkoutUrl` | `session.url` | The payment page you post to |
+| `orderReference` | `client_reference_id` | `orderReference` |
+| `amount` in minor units | `unit_amount` in minor units | `amount` in major units, e.g. `450.00` |
+| `metadata` | `metadata` | — (keep it in your own database) |
+| `expiresAt` | `expires_at` (at least 30 minutes) | `orderTimeout` |
+| `successUrl`, `cancelUrl` | `success_url`, `cancel_url` | `returnUrl` |
+| Webhook `payment.succeeded` | `checkout.session.completed` | `serviceUrl` callback, `transactionStatus: Approved` |
+| `FakePay-Signature` (HMAC-SHA256) | `Stripe-Signature` (HMAC-SHA256, same `t=…,v1=…` idea) | `merchantSignature` (HMAC-MD5 over fields) |
+| `Idempotency-Key` | `Idempotency-Key` | Unique `orderReference` |
+| `POST /v1/payments/:id/refund` | Create a Refund | Refund request |
+
+## What changes for real
+
+- **Live keys and review.** A real provider checks your business before it moves money.
+- **Declines.** Real cards fail: insufficient funds, 3-D Secure, fraud checks. Handle a failed or abandoned payment, not only an expired one.
+- **Partial refunds and disputes.** Real providers have them; your order model may need more statuses.
+- **Answering the webhook.** WayForPay, for example, expects a signed answer to its callback, not just `200`.
+
+Keep your provider calls behind one small module, `payments.createPayment()` and `payments.verifyWebhook()`, and switching becomes a change in one place.

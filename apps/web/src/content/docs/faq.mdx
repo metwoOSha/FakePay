@@ -1,0 +1,41 @@
+---
+title: "FAQ"
+description: "Short answers to the questions people ask most."
+---
+
+
+## Does FakePay take real money?
+
+No. It's not a bank, holds no money and never charges a card. Any 16-digit number pays.
+
+## Can a payment fail?
+
+No. FakePay has no declines: a payment is either paid or it expires. To test your "payment didn't happen" path, let a payment expire or [expire it](/docs/api/payments/expire) yourself.
+
+## Is there an SDK?
+
+No. The API is plain HTTP with JSON, so any HTTP client works. Every example in these docs comes in cURL, Node.js, Python, PHP, Go, Java, C# and Ruby.
+
+## Why didn't my webhook arrive?
+
+Open **Webhooks** in the dashboard and look at the event:
+
+- **No webhook URL** — set one in the project's **Settings**.
+- **Private address** — `localhost` and private IPs are refused. [Use a tunnel](/docs/webhooks/localhost).
+- **HTTP 400** — usually the signature check. Compare `FAKEPAY_WEBHOOK_SECRET` with the secret in **Settings**, and check the raw body.
+- **HTTP 401, 403, 419** — your auth or CSRF protection blocked FakePay. Let the webhook route through.
+- **Timeout** — answer within 10 seconds and do slow work afterwards.
+
+Fix it, then press **Resend**.
+
+## I lost my secret key
+
+Rotate it in the project's **Settings**. The old key stops working at once, so update your server right away.
+
+## Can I run FakePay myself?
+
+Yes. It's open source: one repository with the NestJS API and the React site, Postgres as the only database. See the [README on GitHub](https://github.com/metwoOSha/FakePay#readme).
+
+## Why was the first request so slow?
+
+The public FakePay runs on free hosting that sleeps when idle. The first request after a pause can take up to a minute; the ones after it are fast. [Limits](/docs/limits)

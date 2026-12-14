@@ -1,0 +1,47 @@
+---
+title: "Limits"
+description: "The numbers FakePay enforces, in one place."
+---
+
+
+## Payments
+
+| What | Limit |
+|---|---|
+| `amount` | From 1 to 100 000 000 minor units |
+| `currency` | `UAH`, `USD`, `EUR` |
+| `orderReference` | 1–100 characters |
+| `description` | 1–200 characters |
+| `expiresAt` | In the future, at most 24 hours ahead. Default 30 minutes. |
+| `metadata` | Up to 20 keys, string values |
+| `Idempotency-Key` | Up to 255 characters |
+| Refunds | Full only |
+
+## Lists
+
+| What | Limit |
+|---|---|
+| `limit` | 1–100 per page, default 20 |
+
+## Webhooks
+
+| What | Limit |
+|---|---|
+| Timeout per try | 10 seconds |
+| Tries | 9, over about 10 hours |
+| Webhook URL | Public `http` or `https` address; no `localhost` or private networks |
+| Signature tolerance | Check `t` within 5 minutes |
+
+## Accounts
+
+| What | Limit |
+|---|---|
+| Projects per account | 20 |
+| Password | At least 8 characters |
+| Sign up, log in and password reset | 10 tries per minute from one address |
+| Login session | 30 days |
+| Password reset link | Works once, for 30 minutes |
+
+## Hosting
+
+The public FakePay runs on free hosting. The API may sleep after a quiet spell, so the first request after a pause can take up to a minute. Give your HTTP client a timeout of at least 60 seconds, and retry `POST /v1/payments` with an [Idempotency-Key](/docs/payments/idempotency).
