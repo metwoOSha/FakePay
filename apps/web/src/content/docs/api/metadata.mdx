@@ -1,0 +1,189 @@
+---
+title: "Metadata"
+description: "Your own key-value data on a payment, sent back in every webhook."
+---
+
+<Columns>
+<Column>
+
+## What it's for
+
+`metadata` keeps ids you need when the webhook arrives, so you don't have to look them up by `orderReference`. For example the order's database id, the user id or the cart id.
+
+## Rules
+
+- An object with up to 20 keys.
+- Values are strings. Turn numbers into strings: `"seats": "2"`.
+- Set it when you [create a payment](/docs/api/payments/create). It can't be changed later.
+- It comes back in the [payment object](/docs/api/payments/object) and in every payment event.
+
+<Callout type="warn">
+Never put secrets, passwords or card data in metadata. It is stored as is and shown in the dashboard.
+</Callout>
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/payments" \
+  -H "Authorization: Bearer $FAKEPAY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 45000,
+    "currency": "UAH",
+    "orderReference": "5D3E0A9B",
+    "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+    "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+    "metadata": {
+      "orderId": "3f2b8c1e",
+      "userId": "usr_81",
+      "seats": "2"
+    }
+  }'
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    amount: 45000,
+    currency: 'UAH',
+    orderReference: '5D3E0A9B',
+    successUrl: 'https://myshop.dev/orders/3f2b8c1e?paid=1',
+    cancelUrl: 'https://myshop.dev/orders/3f2b8c1e',
+    metadata: {
+      orderId: '3f2b8c1e',
+      userId: 'usr_81',
+      seats: '2',
+    },
+  }),
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+    json={
+        "amount": 45000,
+        "currency": "UAH",
+        "orderReference": "5D3E0A9B",
+        "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+        "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+        "metadata": {
+            "orderId": "3f2b8c1e",
+            "userId": "usr_81",
+            "seats": "2",
+        },
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/payments', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+    'json' => [
+        'amount' => 45000,
+        'currency' => 'UAH',
+        'orderReference' => '5D3E0A9B',
+        'successUrl' => 'https://myshop.dev/orders/3f2b8c1e?paid=1',
+        'cancelUrl' => 'https://myshop.dev/orders/3f2b8c1e',
+        'metadata' => [
+            'orderId' => '3f2b8c1e',
+            'userId' => 'usr_81',
+            'seats' => '2',
+        ],
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+body := strings.NewReader(`{"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e", "metadata": {"orderId": "3f2b8c1e", "userId": "usr_81", "seats": "2"}}`)
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/payments", body)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+req.Header.Set("Content-Type", "application/json")
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var body = """
+    {"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e", "metadata": {"orderId": "3f2b8c1e", "userId": "usr_81", "seats": "2"}}
+    """;
+
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .header("Content-Type", "application/json")
+    .method("POST", HttpRequest.BodyPublishers.ofString(body))
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments");
+request.Content = new StringContent("""
+    {"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e", "metadata": {"orderId": "3f2b8c1e", "userId": "usr_81", "seats": "2"}}
+    """, Encoding.UTF8, "application/json");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+req["Content-Type"] = "application/json"
+req.body = {
+  amount: 45000,
+  currency: "UAH",
+  orderReference: "5D3E0A9B",
+  successUrl: "https://myshop.dev/orders/3f2b8c1e?paid=1",
+  cancelUrl: "https://myshop.dev/orders/3f2b8c1e",
+  metadata: {
+    orderId: "3f2b8c1e",
+    userId: "usr_81",
+    seats: "2",
+  },
+}.to_json
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="400 Bad Request"
+{
+  "statusCode": 400,
+  "message": "metadata takes at most 20 keys with string values",
+  "error": "Bad Request"
+}
+```
+
+</Column>
+</Columns>

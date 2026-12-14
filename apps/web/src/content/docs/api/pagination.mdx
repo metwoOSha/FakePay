@@ -1,0 +1,142 @@
+---
+title: "Pagination"
+description: "Lists come a page at a time, with the total count and whether there is more."
+---
+
+<Columns>
+<Column>
+
+## Query parameters
+
+<Param name="page" type="integer">Page number, from `1`. Default `1`.</Param>
+
+<Param name="limit" type="integer">Items per page, from `1` to `100`. Default `20`.</Param>
+
+Items are sorted newest first. [List payments](/docs/api/payments/list) and [List events](/docs/api/events/list) also take filters.
+
+## The list object
+
+<Param name="object" type="string">Always `"list"`.</Param>
+
+<Param name="data" type="array">The items of this page.</Param>
+
+<Param name="page" type="integer">This page's number.</Param>
+
+<Param name="limit" type="integer">The page size you asked for.</Param>
+
+<Param name="total" type="integer">How many items match, on all pages.</Param>
+
+<Param name="hasMore" type="boolean">`true` if there is a next page.</Param>
+
+## Going through all pages
+
+Ask for the next page while `hasMore` is `true`:
+
+```javascript title="Node.js"
+for (let page = 1; ; page++) {
+  const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments?page=${page}&limit=100`, {
+    headers: { Authorization: `Bearer ${process.env.FAKEPAY_KEY}` },
+  });
+  const list = await res.json();
+  for (const payment of list.data) console.log(payment.id, payment.status);
+  if (!list.hasMore) break;
+}
+```
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl "$FAKEPAY_URL/v1/payments?page=2&limit=20" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments?page=2&limit=20`, {
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.get(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments?page=2&limit=20",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->get('/v1/payments?page=2&limit=20', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("GET", os.Getenv("FAKEPAY_URL")+"/v1/payments?page=2&limit=20", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments?page=2&limit=20"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .GET()
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Get, "/v1/payments?page=2&limit=20");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments?page=2&limit=20")
+req = Net::HTTP::Get.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="200 OK"
+{
+  "object": "list",
+  "data": [
+    "…"
+  ],
+  "page": 2,
+  "limit": 20,
+  "total": 57,
+  "hasMore": true
+}
+```
+
+</Column>
+</Columns>

@@ -1,0 +1,133 @@
+---
+title: "API reference"
+description: "The FakePay REST API: resource-oriented URLs, JSON bodies, standard HTTP status codes and a secret key per project."
+---
+
+<Columns>
+<Column>
+
+## Base URL
+
+```text title="Base URL"
+https://fakepay-dev.vercel.app
+```
+
+Every endpoint for your server starts with `/v1`. Send requests from your server only: they carry your secret key.
+
+## Requests and responses
+
+- Bodies are JSON: send `Content-Type: application/json`.
+- Answers are JSON objects with an `object` field that says what they are: `payment`, `event`, `project` or `list`.
+- Ids start with their type: `pay_…`, `evt_…`, `proj_…`.
+- Dates are ISO 8601 strings in UTC, such as `2026-12-14T12:00:00.000Z`.
+- Amounts are integers in minor units: `45000` is 450.00.
+- Unknown fields in a body are refused with `400`, so a typo can't pass silently.
+
+## What's here
+
+<Cards>
+<Card title="Payments" href="/docs/api/payments/object">Create, list, retrieve, expire and refund payments.</Card>
+<Card title="Events" href="/docs/api/events/object">Every change, with how its webhook went. Resend one.</Card>
+<Card title="Webhooks" href="/docs/api/webhooks/event-types">Event types, signatures and a test webhook.</Card>
+<Card title="Project" href="/docs/api/project/retrieve">Your project and its webhook URL.</Card>
+</Cards>
+
+## Versioning
+
+This is version 1, at `/v1`. Fields may be added to answers at any time, so ignore fields you don't know. Anything that breaks existing code will come as `/v2`.
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl "$FAKEPAY_URL/v1/project" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/project`, {
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.get(
+    f"{os.environ['FAKEPAY_URL']}/v1/project",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->get('/v1/project', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("GET", os.Getenv("FAKEPAY_URL")+"/v1/project", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/project"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .GET()
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Get, "/v1/project");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/project")
+req = Net::HTTP::Get.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="200 OK"
+{
+  "id": "proj_Vb6Nq1Xe8LzR3tK0mWs7uYc2",
+  "object": "project",
+  "name": "My Shop",
+  "apiKeyPrefix": "sk_test_4fQa",
+  "webhookUrl": "https://api.myshop.dev/webhooks/fakepay",
+  "createdAt": "2026-12-01T09:20:00.000Z"
+}
+```
+
+</Column>
+</Columns>

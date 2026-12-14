@@ -1,0 +1,59 @@
+---
+title: "Errors"
+description: "FakePay answers with standard HTTP status codes and the same JSON shape for every error."
+---
+
+<Columns>
+<Column>
+
+## Status codes
+
+| Status | Meaning |
+|---|---|
+| `200`, `201` | It worked. `201` means something was created. |
+| `400` | The request is wrong: a missing or invalid parameter, an unknown field, or a value out of range. |
+| `401` | No secret key, or a wrong or rotated one. |
+| `404` | No such object in your project. |
+| `409` | The request conflicts with the object's state, such as refunding a pending payment, or an `Idempotency-Key` reused with other parameters. |
+| `500` | Something broke on FakePay's side. Retry with the same `Idempotency-Key`. |
+
+## The error object
+
+<Param name="statusCode" type="integer">The HTTP status, repeated in the body.</Param>
+
+<Param name="message" type="string | string[]">What's wrong. For body checks, a list with one line per problem.</Param>
+
+<Param name="error" type="string">The status name, such as `Bad Request`.</Param>
+
+## Handling errors
+
+- Show `message` in your logs, not to buyers: it is written for developers.
+- Retry `500` and network errors. A `POST /v1/payments` retry is safe with an [Idempotency-Key](/docs/api/idempotency).
+- Don't retry `400`, `401`, `404` or `409` as they are: fix the request first.
+
+</Column>
+<Column sticky>
+
+
+
+```json title="Response" status="400 Bad Request"
+{
+  "statusCode": 400,
+  "message": [
+    "amount must not be less than 1",
+    "currency must be one of the following values: UAH, USD, EUR"
+  ],
+  "error": "Bad Request"
+}
+```
+
+```json title="Response" status="409 Conflict"
+{
+  "statusCode": 409,
+  "message": "A pending payment can not be refunded",
+  "error": "Conflict"
+}
+```
+
+</Column>
+</Columns>
