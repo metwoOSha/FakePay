@@ -1,0 +1,72 @@
+---
+title: "Signatures"
+description: "Every webhook is signed with your project's webhook secret, so your server can tell a real webhook from a fake one."
+---
+
+<Columns>
+<Column>
+
+## The header
+
+```http title="Header"
+FakePay-Signature: t=1797201600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd
+```
+
+- `t` is when FakePay signed it, in Unix seconds.
+- `v1` is HMAC-SHA256 of the string `"<t>.<raw body>"`, keyed with your webhook secret `whsec_…`, in lowercase hex.
+
+## Checking it
+
+1. Read the **raw** body, before parsing JSON.
+2. Split the header on `,` and `=` to get `t` and `v1`.
+3. Refuse it if `t` is more than 5 minutes from now: that stops replays of an old webhook.
+4. Compute the HMAC yourself and compare it with `v1` in constant time.
+5. Answer `400` if anything fails.
+
+The full walkthrough with every framework is in [Verify signatures](/docs/webhooks/signatures).
+
+## Where the secret is
+
+The webhook secret is in the project's **Settings** in the dashboard, and you can copy it there any time. It can't be rotated from the dashboard yet: if it leaks, create a new project and switch your server to its keys.
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```javascript tab="node" title="Node.js"
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export function verifyFakePaySignature(rawBody, header, secret, tolerance = 300) {
+  const parts = Object.fromEntries(header.split(',').map((part) => part.split('=')));
+  const timestamp = Number(parts.t);
+  if (!Number.isInteger(timestamp) || !parts.v1) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > tolerance) return false;
+
+  const expected = createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest();
+  const received = Buffer.from(parts.v1, 'hex');
+  return expected.length === received.length && timingSafeEqual(expected, received);
+}
+```
+
+```python tab="python" title="Python"
+import hashlib, hmac, time
+
+def verify_fakepay_signature(raw_body: bytes, header: str, secret: str, tolerance: int = 300) -> bool:
+    parts = dict(p.split("=", 1) for p in header.split(",") if "=" in p)
+    try:
+        timestamp = int(parts["t"])
+    except (KeyError, ValueError):
+        return False
+    if abs(time.time() - timestamp) > tolerance:
+        return False
+
+    signed = f"{timestamp}.".encode() + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, parts.get("v1", ""))
+```
+</CodeTabs>
+
+
+
+</Column>
+</Columns>

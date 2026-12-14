@@ -1,0 +1,155 @@
+---
+title: "Update the project"
+description: "Sets where webhooks go. The name and keys are changed in the dashboard."
+---
+
+<Columns>
+<Column>
+
+<Endpoint method="PATCH" path="/v1/project" />
+
+## Headers
+
+<Param name="Authorization" type="string" required>`Bearer sk_test_…`, your project's secret key. [Authentication](/docs/api/authentication)</Param>
+
+## Body parameters
+
+<Param name="webhookUrl" type="string | null" required>A public `http` or `https` URL that gets the webhooks, or `null` to turn them off. Addresses like `localhost` or `192.168.…` are refused: use a [tunnel](/docs/webhooks/localhost).</Param>
+
+## Returns
+
+The [project object](/docs/api/project/retrieve) with the new `webhookUrl`. Events that are still waiting go to the new URL on their next try.
+
+## Errors
+
+| Status | When |
+|---|---|
+| `400` | `webhookUrl` is not a URL, or points to localhost or a private network. |
+| `401` | The secret key is missing, wrong or rotated. |
+
+Every error has the same shape. [Errors](/docs/api/errors)
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X PATCH "$FAKEPAY_URL/v1/project" \
+  -H "Authorization: Bearer $FAKEPAY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "webhookUrl": "https://api.myshop.dev/webhooks/fakepay"
+  }'
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/project`, {
+  method: 'PATCH',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    webhookUrl: 'https://api.myshop.dev/webhooks/fakepay',
+  }),
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.patch(
+    f"{os.environ['FAKEPAY_URL']}/v1/project",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+    json={
+        "webhookUrl": "https://api.myshop.dev/webhooks/fakepay",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->patch('/v1/project', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+    'json' => [
+        'webhookUrl' => 'https://api.myshop.dev/webhooks/fakepay',
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+body := strings.NewReader(`{"webhookUrl": "https://api.myshop.dev/webhooks/fakepay"}`)
+req, _ := http.NewRequest("PATCH", os.Getenv("FAKEPAY_URL")+"/v1/project", body)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+req.Header.Set("Content-Type", "application/json")
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var body = """
+    {"webhookUrl": "https://api.myshop.dev/webhooks/fakepay"}
+    """;
+
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/project"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .header("Content-Type", "application/json")
+    .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Patch, "/v1/project");
+request.Content = new StringContent("""
+    {"webhookUrl": "https://api.myshop.dev/webhooks/fakepay"}
+    """, Encoding.UTF8, "application/json");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/project")
+req = Net::HTTP::Patch.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+req["Content-Type"] = "application/json"
+req.body = {
+  webhookUrl: "https://api.myshop.dev/webhooks/fakepay",
+}.to_json
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="200 OK"
+{
+  "id": "proj_Vb6Nq1Xe8LzR3tK0mWs7uYc2",
+  "object": "project",
+  "name": "My Shop",
+  "apiKeyPrefix": "sk_test_4fQa",
+  "webhookUrl": "https://api.myshop.dev/webhooks/fakepay",
+  "createdAt": "2026-12-01T09:20:00.000Z"
+}
+```
+
+</Column>
+</Columns>
