@@ -15,7 +15,7 @@ export default function SiteFooter() {
                 <span>A demo payment provider. Not a bank, holds no money.</span>
                 <nav aria-label="Footer" className={cls.footNav}>
                     <Link to={LINKS.docs}>Docs</Link>
-                    <a href={LINKS.apiReference}>API reference</a>
+                    <Link to={LINKS.apiReference}>API reference</Link>
                     <a href={LINKS.github}>GitHub</a>
                 </nav>
             </PageContainer>

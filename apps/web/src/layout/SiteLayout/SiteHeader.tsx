@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import Button from '@/components/Button/Button';
 import Icon from '@/components/Icon/Icon';
 import Logo from '@/components/Logo/Logo';
@@ -11,10 +11,18 @@ import { useMe } from '@/hooks/useAuth';
 import cls from './SiteLayout.module.css';
 
 function NavItems() {
+    const { pathname } = useLocation();
+    const inReference = pathname === LINKS.apiReference || pathname.startsWith(`${LINKS.apiReference}/`);
+    const inDocs = pathname.startsWith(LINKS.docs) && !inReference;
+
     return (
         <>
-            <NavLink to={LINKS.docs}>Docs</NavLink>
-            <a href={LINKS.apiReference}>API reference</a>
+            <Link to={LINKS.docs} aria-current={inDocs ? 'page' : undefined}>
+                Docs
+            </Link>
+            <Link to={LINKS.apiReference} aria-current={inReference ? 'page' : undefined}>
+                API reference
+            </Link>
             <a href={LINKS.github}>GitHub</a>
         </>
     );
