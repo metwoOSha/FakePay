@@ -1,0 +1,108 @@
+---
+title: "Cancel and expire"
+description: "Close a payment that should no longer be paid: the buyer cancelled, the order changed or your hold ended."
+---
+
+
+## Two ways a payment closes
+
+- **On its own**, when `expiresAt` passes. Set `expiresAt` to the end of your hold when you [create the payment](/docs/payments/create).
+- **When you close it**, with [Expire a payment](/docs/api/payments/expire). The checkout link stops working at once.
+
+Both end as `expired` and send a `payment.expired` webhook.
+
+## When the buyer presses Back
+
+The **Back** link on the checkout page sends the buyer to your `cancelUrl`. The payment stays `pending`: the buyer may change their mind and pay from the same link. If your app shows a **Cancel order** button, expire the payment when it's pressed:
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .method("POST", HttpRequest.BodyPublishers.noBody())
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd/expire")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+Now the old checkout link can't be paid, and you can safely release the seats or stock.
+
+## Rules
+
+- Only a `pending` payment can be expired. A `succeeded` one answers `409`: [refund it](/docs/payments/refunds) instead.
+- Expiring an `expired` payment returns it unchanged, so the call is safe to retry.
+- Expiring and paying can't both win: FakePay locks the payment, so it ends as either `expired` or `succeeded`, never both.
+
+<Callout type="warn">
+Don't release a hold just because the buyer reached `cancelUrl`. Release it on `payment.expired`, or after your own expire call returns.
+</Callout>

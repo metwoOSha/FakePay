@@ -1,0 +1,198 @@
+---
+title: "Create a payment"
+description: "Create a payment on your server, send the buyer to the checkout page, and bring them back to your app."
+---
+
+
+## When to create it
+
+Create the payment when the buyer presses **Pay**, after you have saved the order and held whatever it buys: seats, stock, a time slot. One payment is one attempt to pay one order.
+
+## The request
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl -X POST "$FAKEPAY_URL/v1/payments" \
+  -H "Authorization: Bearer $FAKEPAY_KEY" \
+  -H "Idempotency-Key: order-3f2b8c1e" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 45000,
+    "currency": "UAH",
+    "orderReference": "5D3E0A9B",
+    "description": "Arrival, 2 tickets",
+    "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+    "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+    "expiresAt": "2026-12-14T12:30:00.000Z",
+    "metadata": {
+      "orderId": "3f2b8c1e"
+    }
+  }'
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+    'Idempotency-Key': 'order-3f2b8c1e',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    amount: 45000,
+    currency: 'UAH',
+    orderReference: '5D3E0A9B',
+    description: 'Arrival, 2 tickets',
+    successUrl: 'https://myshop.dev/orders/3f2b8c1e?paid=1',
+    cancelUrl: 'https://myshop.dev/orders/3f2b8c1e',
+    expiresAt: '2026-12-14T12:30:00.000Z',
+    metadata: {
+      orderId: '3f2b8c1e',
+    },
+  }),
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.post(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+        "Idempotency-Key": "order-3f2b8c1e",
+    },
+    json={
+        "amount": 45000,
+        "currency": "UAH",
+        "orderReference": "5D3E0A9B",
+        "description": "Arrival, 2 tickets",
+        "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+        "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+        "expiresAt": "2026-12-14T12:30:00.000Z",
+        "metadata": {
+            "orderId": "3f2b8c1e",
+        },
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->post('/v1/payments', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+        'Idempotency-Key' => 'order-3f2b8c1e',
+    ],
+    'json' => [
+        'amount' => 45000,
+        'currency' => 'UAH',
+        'orderReference' => '5D3E0A9B',
+        'description' => 'Arrival, 2 tickets',
+        'successUrl' => 'https://myshop.dev/orders/3f2b8c1e?paid=1',
+        'cancelUrl' => 'https://myshop.dev/orders/3f2b8c1e',
+        'expiresAt' => '2026-12-14T12:30:00.000Z',
+        'metadata' => [
+            'orderId' => '3f2b8c1e',
+        ],
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+body := strings.NewReader(`{"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "description": "Arrival, 2 tickets", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e", "expiresAt": "2026-12-14T12:30:00.000Z", "metadata": {"orderId": "3f2b8c1e"}}`)
+req, _ := http.NewRequest("POST", os.Getenv("FAKEPAY_URL")+"/v1/payments", body)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+req.Header.Set("Idempotency-Key", "order-3f2b8c1e")
+req.Header.Set("Content-Type", "application/json")
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var body = """
+    {"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "description": "Arrival, 2 tickets", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e", "expiresAt": "2026-12-14T12:30:00.000Z", "metadata": {"orderId": "3f2b8c1e"}}
+    """;
+
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .header("Idempotency-Key", "order-3f2b8c1e")
+    .header("Content-Type", "application/json")
+    .method("POST", HttpRequest.BodyPublishers.ofString(body))
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Post, "/v1/payments");
+request.Headers.Add("Idempotency-Key", "order-3f2b8c1e");
+request.Content = new StringContent("""
+    {"amount": 45000, "currency": "UAH", "orderReference": "5D3E0A9B", "description": "Arrival, 2 tickets", "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1", "cancelUrl": "https://myshop.dev/orders/3f2b8c1e", "expiresAt": "2026-12-14T12:30:00.000Z", "metadata": {"orderId": "3f2b8c1e"}}
+    """, Encoding.UTF8, "application/json");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments")
+req = Net::HTTP::Post.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+req["Idempotency-Key"] = "order-3f2b8c1e"
+req["Content-Type"] = "application/json"
+req.body = {
+  amount: 45000,
+  currency: "UAH",
+  orderReference: "5D3E0A9B",
+  description: "Arrival, 2 tickets",
+  successUrl: "https://myshop.dev/orders/3f2b8c1e?paid=1",
+  cancelUrl: "https://myshop.dev/orders/3f2b8c1e",
+  expiresAt: "2026-12-14T12:30:00.000Z",
+  metadata: {
+    orderId: "3f2b8c1e",
+  },
+}.to_json
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+| Field | Tip |
+|---|---|
+| `amount` | Minor units, as an integer: `45000` is 450.00. Compute it on the server, never take it from the browser. |
+| `currency` | `UAH`, `USD` or `EUR`. |
+| `orderReference` | A short code you can find the order by. Shown in the dashboard. |
+| `description` | What the buyer sees on the checkout page. |
+| `successUrl`, `cancelUrl` | Pages in your app. FakePay adds `?payment_id=pay_…` to both. |
+| `expiresAt` | The end of your hold. Default 30 minutes, at most 24 hours. |
+| `metadata` | Ids you need when the webhook comes. |
+| `Idempotency-Key` | Makes a retry after a timeout safe. [Idempotent requests](/docs/payments/idempotency) |
+
+All fields are in the [API reference](/docs/api/payments/create).
+
+## Send the buyer to the checkout
+
+Save the payment `id` with the order, then redirect the buyer to `checkoutUrl`. From a form post, answer `303 See Other` with `Location: checkoutUrl`. From a fetch call in your frontend, return the URL and set `window.location.href`.
+
+<Callout>
+Keep `expiresAt` equal to your own hold. If the payment outlives the hold, the buyer could pay for seats you already released.
+</Callout>
+
+## When the buyer comes back
+
+- **To `successUrl`**: the buyer paid. The webhook may still be on its way, so show "Payment received" and load the order's status from your server.
+- **To `cancelUrl`**: the buyer pressed Back. The payment stays `pending` until `expiresAt`, so they can still come back and pay. If your app cancels the order now, [expire the payment](/docs/payments/cancel).

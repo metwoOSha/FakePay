@@ -1,0 +1,51 @@
+---
+title: "Payment statuses"
+description: "A payment is pending, succeeded, expired or refunded. Here is what each one means and what your app should do."
+---
+
+
+## The four statuses
+
+| Status | Meaning | Can change to |
+|---|---|---|
+| `pending` | Created, waiting for the buyer. The checkout link works. | `succeeded`, `expired` |
+| `succeeded` | The buyer paid. | `refunded` |
+| `expired` | Closed without paying: time ran out or you closed it. The checkout link no longer works. | — |
+| `refunded` | Paid, then given back in full. | — |
+
+```text title="How a payment moves"
+pending ──▶ succeeded ──▶ refunded
+   │
+   └──────▶ expired
+```
+
+There is no "failed" or "declined": FakePay accepts any card, so a payment either gets paid or runs out of time.
+
+## What your app should do
+
+| Event | Status | Your app |
+|---|---|---|
+| `payment.succeeded` | `succeeded` | Mark the order paid, issue tickets, send the receipt. |
+| `payment.expired` | `expired` | Release the hold. Let the buyer start again with a new payment. |
+| `payment.refunded` | `refunded` | Mark the order refunded, cancel the tickets. |
+
+## When things arrive late or out of order
+
+Webhooks are retried, so an old event can arrive after a newer one. Always look at `data.payment.status`, and never move an order backwards: a late `payment.expired` must not undo a paid order.
+
+```javascript title="Node.js"
+async function handleEvent(event) {
+  if (!event.type.startsWith('payment.')) return;
+  const payment = event.data.payment;
+  const order = await orders.findByPaymentId(payment.id);
+  if (!order) return;
+
+  if (payment.status === 'succeeded' && order.status === 'pending') await orders.markPaid(order.id);
+  if (payment.status === 'expired' && order.status === 'pending') await orders.release(order.id);
+  if (payment.status === 'refunded' && order.status === 'paid') await orders.markRefunded(order.id);
+}
+```
+
+## Expiry timing
+
+A pending payment expires at `expiresAt`. FakePay checks every 15 seconds, so `payment.expired` can come up to about 15 seconds later. A buyer who opens the checkout after `expiresAt` sees it closed right away.
