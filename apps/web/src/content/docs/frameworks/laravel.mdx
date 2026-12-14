@@ -1,0 +1,107 @@
+---
+title: "Laravel"
+description: "Take payments in a Laravel app with the HTTP client, and receive webhooks on a route outside the CSRF check."
+---
+
+Laravel's HTTP client calls the API; the webhook route reads `$request->getContent()` and is excluded from CSRF.
+
+<Step n={1} of={3} />
+
+## Set up
+
+```ini title=".env"
+FAKEPAY_URL=https://fakepay-dev.vercel.app
+FAKEPAY_KEY=sk_test_…
+FAKEPAY_WEBHOOK_SECRET=whsec_…
+```
+
+```php title="config/services.php"
+'fakepay' => [
+    'url' => env('FAKEPAY_URL'),
+    'key' => env('FAKEPAY_KEY'),
+    'webhook_secret' => env('FAKEPAY_WEBHOOK_SECRET'),
+],
+```
+
+Copy the [PHP signature check](/docs/webhooks/signatures) into `app/Support/fakepay.php` and autoload it in `composer.json` under `autoload.files`.
+
+<Step n={2} of={3} />
+
+## Create a payment
+
+```php title="app/Http/Controllers/PayController.php"
+use Illuminate\Support\Facades\Http;
+
+class PayController extends Controller
+{
+    public function __invoke(Order $order)
+    {
+        $payment = Http::baseUrl(config('services.fakepay.url'))
+            ->withToken(config('services.fakepay.key'))
+            ->withHeaders(['Idempotency-Key' => "order-{$order->id}"])
+            ->post('/v1/payments', [
+                'amount' => $order->total_cents,
+                'currency' => 'UAH',
+                'orderReference' => $order->code,
+                'successUrl' => route('orders.show', [$order, 'paid' => 1]),
+                'cancelUrl' => route('orders.show', $order),
+                'expiresAt' => $order->hold_until->toIso8601ZuluString('millisecond'),
+            ])
+            ->throw()
+            ->json();
+
+        $order->update(['payment_id' => $payment['id']]);
+
+        return redirect()->away($payment['checkoutUrl']);
+    }
+}
+```
+
+<Step n={3} of={3} />
+
+## Receive the webhook
+
+```php title="routes/api.php"
+use Illuminate\Http\Request;
+
+Route::post('/webhooks/fakepay', function (Request $request) {
+    $raw = $request->getContent();
+    $signature = $request->header('FakePay-Signature', '');
+    if (! verifyFakePaySignature($raw, $signature, config('services.fakepay.webhook_secret'))) {
+        abort(400, 'Bad signature');
+    }
+
+    $event = json_decode($raw, true);
+    if (ProcessedEvent::whereKey($event['id'])->exists()) {
+        return response()->noContent(200);
+    }
+
+    $paymentId = $event['data']['payment']['id'] ?? null;
+    match ($event['type']) {
+        'payment.succeeded' => Order::where('payment_id', $paymentId)->where('status', 'pending')->update(['status' => 'paid']),
+        'payment.expired' => Order::where('payment_id', $paymentId)->where('status', 'pending')->update(['status' => 'released']),
+        'payment.refunded' => Order::where('payment_id', $paymentId)->where('status', 'paid')->update(['status' => 'refunded']),
+        default => null,
+    };
+
+    ProcessedEvent::create(['id' => $event['id']]);
+    return response()->noContent(200);
+});
+```
+
+Routes in `routes/api.php` skip CSRF. If you put the route in `routes/web.php`, exclude it in `bootstrap/app.php`:
+
+```php title="bootstrap/app.php"
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->validateCsrfTokens(except: ['webhooks/fakepay']);
+})
+```
+
+
+## Next steps
+
+<Cards>
+<Card title="Payment statuses" href="/docs/payments/statuses">What to do with each status.</Card>
+<Card title="Retries and duplicates" href="/docs/webhooks/retries">Handle the same event twice safely.</Card>
+<Card title="Test on localhost" href="/docs/webhooks/localhost">Get webhooks while you develop.</Card>
+</Cards>

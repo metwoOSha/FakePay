@@ -1,0 +1,97 @@
+---
+title: "Express"
+description: "Take payments in an Express app: one route creates the payment, another reads the raw webhook body and checks the signature."
+---
+
+The one trap in Express is `express.json()`: it parses the body before your route sees the original bytes. Use `express.raw()` on the webhook route instead.
+
+<Step n={1} of={3} />
+
+## Set up
+
+```ini title=".env"
+FAKEPAY_URL=https://fakepay-dev.vercel.app
+FAKEPAY_KEY=sk_test_…
+FAKEPAY_WEBHOOK_SECRET=whsec_…
+APP_URL=http://localhost:3000
+```
+
+Copy the [Node.js signature check](/docs/webhooks/signatures) into `fakepay.js`.
+
+<Step n={2} of={3} />
+
+## Create a payment
+
+```javascript title="routes/orders.js"
+router.post('/orders/:id/pay', async (req, res) => {
+  const order = await Order.findById(req.params.id);
+
+  const response = await fetch(`${process.env.FAKEPAY_URL}/v1/payments`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+      'Idempotency-Key': `order-${order.id}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      amount: order.totalCents,
+      currency: 'UAH',
+      orderReference: order.code,
+      successUrl: `${process.env.APP_URL}/orders/${order.id}?paid=1`,
+      cancelUrl: `${process.env.APP_URL}/orders/${order.id}`,
+      expiresAt: order.holdUntil.toISOString(),
+    }),
+  });
+  if (!response.ok) return res.status(502).send('Payment provider error');
+
+  const payment = await response.json();
+  await order.updateOne({ paymentId: payment.id });
+  res.redirect(303, payment.checkoutUrl);
+});
+```
+
+<Step n={3} of={3} />
+
+## Receive the webhook
+
+Register the webhook route **before** `app.use(express.json())`, or give it `express.raw()` as here so it gets a `Buffer`:
+
+```javascript title="routes/webhooks.js"
+import express from 'express';
+import { verifyFakePaySignature } from '../fakepay.js';
+
+export const webhooks = express.Router();
+
+webhooks.post('/webhooks/fakepay', express.raw({ type: 'application/json' }), async (req, res) => {
+  const raw = req.body.toString('utf8');
+  if (!verifyFakePaySignature(raw, req.get('FakePay-Signature') ?? '', process.env.FAKEPAY_WEBHOOK_SECRET)) {
+    return res.status(400).send('Bad signature');
+  }
+
+  const event = JSON.parse(raw);
+  if (await ProcessedEvent.exists({ _id: event.id })) return res.sendStatus(200);
+
+  const payment = event.data?.payment;
+  if (event.type === 'payment.succeeded') await Order.updateOne({ paymentId: payment.id, status: 'pending' }, { status: 'paid' });
+  if (event.type === 'payment.expired') await Order.updateOne({ paymentId: payment.id, status: 'pending' }, { status: 'released' });
+  if (event.type === 'payment.refunded') await Order.updateOne({ paymentId: payment.id, status: 'paid' }, { status: 'refunded' });
+
+  await ProcessedEvent.create({ _id: event.id });
+  res.sendStatus(200);
+});
+```
+
+```javascript title="app.js"
+app.use(webhooks);
+app.use(express.json());
+app.use(orders);
+```
+
+
+## Next steps
+
+<Cards>
+<Card title="Payment statuses" href="/docs/payments/statuses">What to do with each status.</Card>
+<Card title="Retries and duplicates" href="/docs/webhooks/retries">Handle the same event twice safely.</Card>
+<Card title="Test on localhost" href="/docs/webhooks/localhost">Get webhooks while you develop.</Card>
+</Cards>

@@ -1,0 +1,132 @@
+---
+title: "NestJS"
+description: "Take payments in a NestJS app: a service calls the API, a controller receives webhooks with the raw body."
+---
+
+NestJS parses JSON before your controller runs, so the one thing to set up is access to the raw body.
+
+<Step n={1} of={3} />
+
+## Set up
+
+```ini title=".env"
+FAKEPAY_URL=https://fakepay-dev.vercel.app
+FAKEPAY_KEY=sk_test_…
+FAKEPAY_WEBHOOK_SECRET=whsec_…
+APP_URL=http://localhost:3000
+```
+
+Turn on the raw body in `main.ts`. Nest keeps parsing JSON as before and also stores the original bytes in `req.rawBody`:
+
+```typescript title="main.ts"
+const app = await NestFactory.create(AppModule, { rawBody: true });
+```
+
+Copy the [Node.js signature check](/docs/webhooks/signatures) into `fakepay-signature.ts`.
+
+<Step n={2} of={3} />
+
+## Create a payment
+
+```typescript title="payments/fakepay.service.ts"
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+type Payment = { id: string; status: string; checkoutUrl: string };
+
+@Injectable()
+export class FakePayService {
+  constructor(private readonly config: ConfigService) {}
+
+  createPayment(order: { id: string; code: string; totalCents: number; holdUntil: Date }) {
+    const appUrl = this.config.getOrThrow<string>('APP_URL');
+    return this.request<Payment>('/v1/payments', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': `order-${order.id}` },
+      body: JSON.stringify({
+        amount: order.totalCents,
+        currency: 'UAH',
+        orderReference: order.code,
+        successUrl: `${appUrl}/orders/${order.id}?paid=1`,
+        cancelUrl: `${appUrl}/orders/${order.id}`,
+        expiresAt: order.holdUntil.toISOString(),
+        metadata: { orderId: order.id },
+      }),
+    });
+  }
+
+  expirePayment(id: string) {
+    return this.request<Payment>(`/v1/payments/${id}/expire`, { method: 'POST' });
+  }
+
+  private async request<T>(path: string, init: RequestInit): Promise<T> {
+    const res = await fetch(`${this.config.getOrThrow('FAKEPAY_URL')}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${this.config.getOrThrow('FAKEPAY_KEY')}`,
+        'Content-Type': 'application/json',
+        ...init.headers,
+      },
+    });
+    if (!res.ok) throw new Error(`FakePay ${res.status}: ${await res.text()}`);
+    return res.json() as Promise<T>;
+  }
+}
+```
+
+Return `checkoutUrl` from your "pay" endpoint and let the frontend go there:
+
+```typescript title="orders/orders.controller.ts"
+@Post(':id/pay')
+@HttpCode(200)
+async pay(@Param('id') id: string) {
+  const order = await this.orders.findForPayment(id);
+  const payment = await this.fakepay.createPayment(order);
+  await this.orders.attachPayment(order.id, payment.id);
+  return { checkoutUrl: payment.checkoutUrl };
+}
+```
+
+<Step n={3} of={3} />
+
+## Receive the webhook
+
+```typescript title="payments/fakepay-webhook.controller.ts"
+import { BadRequestException, Controller, Headers, HttpCode, Post, Req, type RawBodyRequest } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Request } from 'express';
+import { verifyFakePaySignature } from './fakepay-signature';
+
+@Controller('webhooks/fakepay')
+export class FakePayWebhookController {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly orders: OrdersService,
+  ) {}
+
+  @Post()
+  @HttpCode(200)
+  async receive(@Req() req: RawBodyRequest<Request>, @Headers('fakepay-signature') signature = '') {
+    const raw = req.rawBody?.toString() ?? '';
+    if (!verifyFakePaySignature(raw, signature, this.config.getOrThrow('FAKEPAY_WEBHOOK_SECRET'))) {
+      throw new BadRequestException('Bad FakePay signature');
+    }
+
+    const event = JSON.parse(raw);
+    if (event.type === 'payment.succeeded') await this.orders.markPaid(event.data.payment.id);
+    if (event.type === 'payment.expired') await this.orders.release(event.data.payment.id);
+    if (event.type === 'payment.refunded') await this.orders.markRefunded(event.data.payment.id);
+  }
+}
+```
+
+Make `markPaid`, `release` and `markRefunded` change only orders in the right state, so a repeated event does nothing. A global auth guard must skip this route: mark it public, as you do for login.
+
+
+## Next steps
+
+<Cards>
+<Card title="Payment statuses" href="/docs/payments/statuses">What to do with each status.</Card>
+<Card title="Retries and duplicates" href="/docs/webhooks/retries">Handle the same event twice safely.</Card>
+<Card title="Test on localhost" href="/docs/webhooks/localhost">Get webhooks while you develop.</Card>
+</Cards>

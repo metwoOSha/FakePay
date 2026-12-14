@@ -1,0 +1,141 @@
+---
+title: "Next.js"
+description: "Take payments in a Next.js App Router app: a Server Action creates the payment, a Route Handler receives the webhook."
+---
+
+This guide uses the App Router. The secret key never leaves the server: payments are created in a Server Action and webhooks arrive at a Route Handler.
+
+<Step n={1} of={3} />
+
+## Set up
+
+```ini title=".env"
+FAKEPAY_URL=https://fakepay-dev.vercel.app
+FAKEPAY_KEY=sk_test_…
+FAKEPAY_WEBHOOK_SECRET=whsec_…
+APP_URL=http://localhost:3000
+```
+
+Copy the signature check into `lib/fakepay.ts`, together with a small helper for API calls:
+
+```typescript title="lib/fakepay.ts"
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export async function fakepay<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${process.env.FAKEPAY_URL}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+      'Content-Type': 'application/json',
+      ...init.headers,
+    },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`FakePay ${res.status}: ${await res.text()}`);
+  return res.json() as Promise<T>;
+}
+
+export function verifyFakePaySignature(rawBody: string, header: string, secret: string, tolerance = 300) {
+  const parts = Object.fromEntries(header.split(',').map((part) => part.split('=')));
+  const timestamp = Number(parts.t);
+  if (!Number.isInteger(timestamp) || !parts.v1) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > tolerance) return false;
+
+  const expected = createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest();
+  const received = Buffer.from(parts.v1, 'hex');
+  return expected.length === received.length && timingSafeEqual(expected, received);
+}
+```
+
+<Step n={2} of={3} />
+
+## Create a payment
+
+A Server Action creates the payment and redirects the buyer to the checkout:
+
+```typescript title="app/orders/[id]/actions.ts"
+'use server';
+
+import { redirect } from 'next/navigation';
+import { fakepay } from '@/lib/fakepay';
+
+type Payment = { id: string; checkoutUrl: string };
+
+export async function pay(orderId: string) {
+  const order = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+
+  const payment = await fakepay<Payment>('/v1/payments', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': `order-${order.id}` },
+    body: JSON.stringify({
+      amount: order.totalCents,
+      currency: 'UAH',
+      orderReference: order.code,
+      successUrl: `${process.env.APP_URL}/orders/${order.id}?paid=1`,
+      cancelUrl: `${process.env.APP_URL}/orders/${order.id}`,
+      expiresAt: order.holdUntil.toISOString(),
+      metadata: { orderId: order.id },
+    }),
+  });
+
+  await db.order.update({ where: { id: order.id }, data: { paymentId: payment.id } });
+  redirect(payment.checkoutUrl);
+}
+```
+
+```tsx title="app/orders/[id]/PayButton.tsx"
+import { pay } from './actions';
+
+export function PayButton({ orderId }: { orderId: string }) {
+  return (
+    <form action={pay.bind(null, orderId)}>
+      <button type="submit">Pay</button>
+    </form>
+  );
+}
+```
+
+<Step n={3} of={3} />
+
+## Receive the webhook
+
+A Route Handler reads the body with `req.text()`, which gives the exact bytes FakePay signed:
+
+```typescript title="app/api/webhooks/fakepay/route.ts"
+import { verifyFakePaySignature } from '@/lib/fakepay';
+
+export async function POST(req: Request) {
+  const raw = await req.text();
+  const signature = req.headers.get('fakepay-signature') ?? '';
+  if (!verifyFakePaySignature(raw, signature, process.env.FAKEPAY_WEBHOOK_SECRET!)) {
+    return new Response('Bad signature', { status: 400 });
+  }
+
+  const event = JSON.parse(raw);
+  const seen = await db.processedEvent.findUnique({ where: { id: event.id } });
+  if (seen) return new Response(null, { status: 200 });
+
+  const payment = event.data?.payment;
+  if (event.type === 'payment.succeeded') await db.order.update({ where: { paymentId: payment.id }, data: { status: 'paid' } });
+  if (event.type === 'payment.expired') await releaseOrder(payment.metadata.orderId);
+  if (event.type === 'payment.refunded') await db.order.update({ where: { paymentId: payment.id }, data: { status: 'refunded' } });
+
+  await db.processedEvent.create({ data: { id: event.id } });
+  return new Response(null, { status: 200 });
+}
+```
+
+Set the webhook URL to `https://<your domain>/api/webhooks/fakepay`.
+
+
+<Callout>
+If a `middleware.ts` protects `/api` with a login check, leave `/api/webhooks/fakepay` out of it: FakePay has no session cookie.
+</Callout>
+
+## Next steps
+
+<Cards>
+<Card title="Payment statuses" href="/docs/payments/statuses">What to do with each status.</Card>
+<Card title="Retries and duplicates" href="/docs/webhooks/retries">Handle the same event twice safely.</Card>
+<Card title="Test on localhost" href="/docs/webhooks/localhost">Get webhooks while you develop.</Card>
+</Cards>

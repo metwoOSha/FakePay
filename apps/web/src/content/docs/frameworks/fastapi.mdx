@@ -1,0 +1,105 @@
+---
+title: "FastAPI"
+description: "Take payments in a FastAPI app with httpx, and read the raw webhook body with await request.body()."
+---
+
+FastAPI gives you the raw bytes with `await request.body()`, so don't declare the webhook body as a Pydantic model.
+
+<Step n={1} of={3} />
+
+## Set up
+
+```ini title=".env"
+FAKEPAY_URL=https://fakepay-dev.vercel.app
+FAKEPAY_KEY=sk_test_…
+FAKEPAY_WEBHOOK_SECRET=whsec_…
+APP_URL=http://localhost:3000
+```
+
+```bash title="Terminal"
+pip install fastapi httpx
+```
+
+Copy the [Python signature check](/docs/webhooks/signatures) into `fakepay.py`.
+
+<Step n={2} of={3} />
+
+## Create a payment
+
+```python title="payments.py"
+import os
+import httpx
+from fastapi import APIRouter
+from fastapi.responses import RedirectResponse
+
+router = APIRouter()
+fakepay = httpx.AsyncClient(
+    base_url=os.environ["FAKEPAY_URL"],
+    headers={"Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}"},
+    timeout=10,
+)
+
+@router.post("/orders/{order_id}/pay")
+async def pay(order_id: str):
+    order = await orders.get(order_id)
+    res = await fakepay.post(
+        "/v1/payments",
+        headers={"Idempotency-Key": f"order-{order.id}"},
+        json={
+            "amount": order.total_cents,
+            "currency": "UAH",
+            "orderReference": order.code,
+            "successUrl": f"{os.environ['APP_URL']}/orders/{order.id}?paid=1",
+            "cancelUrl": f"{os.environ['APP_URL']}/orders/{order.id}",
+            "expiresAt": order.hold_until.isoformat().replace("+00:00", "Z"),
+        },
+    )
+    res.raise_for_status()
+    payment = res.json()
+    await orders.attach_payment(order.id, payment["id"])
+    return RedirectResponse(payment["checkoutUrl"], status_code=303)
+```
+
+<Step n={3} of={3} />
+
+## Receive the webhook
+
+```python title="webhooks.py"
+import json
+import os
+from fastapi import APIRouter, HTTPException, Request, Response
+from fakepay import verify_fakepay_signature
+
+router = APIRouter()
+
+@router.post("/webhooks/fakepay")
+async def fakepay_webhook(request: Request):
+    raw = await request.body()
+    signature = request.headers.get("fakepay-signature", "")
+    if not verify_fakepay_signature(raw, signature, os.environ["FAKEPAY_WEBHOOK_SECRET"]):
+        raise HTTPException(status_code=400, detail="Bad signature")
+
+    event = json.loads(raw)
+    if await processed_events.has(event["id"]):
+        return Response(status_code=200)
+
+    payment = event.get("data", {}).get("payment")
+    if event["type"] == "payment.succeeded":
+        await orders.mark_paid(payment["id"])
+    elif event["type"] == "payment.expired":
+        await orders.release(payment["id"])
+    elif event["type"] == "payment.refunded":
+        await orders.mark_refunded(payment["id"])
+
+    await processed_events.add(event["id"])
+    return Response(status_code=200)
+```
+
+
+## Next steps
+
+<Cards>
+<Card title="Payment statuses" href="/docs/payments/statuses">What to do with each status.</Card>
+<Card title="Retries and duplicates" href="/docs/webhooks/retries">Handle the same event twice safely.</Card>
+<Card title="Test on localhost" href="/docs/webhooks/localhost">Get webhooks while you develop.</Card>
+</Cards>
