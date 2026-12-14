@@ -51,7 +51,16 @@ export const router = createBrowserRouter([
         ],
     },
     {
-        element: <SiteLayout footer={false} />,
-        children: [{ path: '/docs', lazy: page(() => import('@/base/site/Docs/Docs')) }],
+        path: '/docs',
+        lazy: page(() => import('@/base/site/Docs/DocsLayout')),
+        children: [
+            {
+                path: '*',
+                lazy: async () => {
+                    const { default: Component, loader } = await import('@/base/site/Docs/DocPage');
+                    return { Component, loader };
+                },
+            },
+        ],
     },
 ]);

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 import Button from '@/components/Button/Button';
 import Icon from '@/components/Icon/Icon';
@@ -20,7 +20,7 @@ function NavItems() {
     );
 }
 
-export default function SiteHeader() {
+export default function SiteHeader({ search }: { search?: ReactNode }) {
     const { data: user } = useMe();
     const [open, setOpen] = useState(false);
     const headerRef = useRef<HTMLElement>(null);
@@ -50,6 +50,7 @@ export default function SiteHeader() {
                     <NavItems />
                 </nav>
                 <div className={cls.actions}>
+                    {search}
                     <span className={cls.hideXs}>
                         <ThemeToggle />
                     </span>

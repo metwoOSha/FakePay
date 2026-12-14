@@ -1,24 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** A heading counts as current once its top is this far from the top of the window: under the sticky header */
 const OFFSET = 120;
 
-/**
- * Which section of the page the reader is in, for "On this page".
- * Reads the heading positions on every scroll, so fast jumps can't skip a section.
- * `select` is for clicks: the clicked item lights up at once and stays while the page scrolls to it.
- */
 export function useActiveSection(ids: readonly string[]) {
-    const [active, setActive] = useState(ids[0]);
-    // While the page scrolls to a clicked section, scrolling past the others must not move the marker
-    const lockedUntil = useRef(0);
+    const [active, setActive] = useState(ids[0] ?? '');
+    const locked = useRef(false);
+    const unlockTimer = useRef(0);
 
     useEffect(() => {
         let frame = 0;
 
         const update = () => {
             frame = 0;
-            if (Date.now() < lockedUntil.current) return;
+            if (locked.current || ids.length === 0) return;
 
             const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
             if (atBottom) {
@@ -26,7 +20,6 @@ export function useActiveSection(ids: readonly string[]) {
                 return;
             }
 
-            // The last heading that has reached the top line; above the first one, the first one
             let current = ids[0];
             for (const id of ids) {
                 const heading = document.getElementById(id);
@@ -35,24 +28,42 @@ export function useActiveSection(ids: readonly string[]) {
             setActive(current);
         };
 
-        const onScroll = () => {
+        const schedule = () => {
             if (!frame) frame = window.requestAnimationFrame(update);
         };
 
+        const unlock = () => {
+            window.clearTimeout(unlockTimer.current);
+            locked.current = false;
+            schedule();
+        };
+
         update();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        window.addEventListener('resize', onScroll);
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        window.addEventListener('scrollend', unlock);
+        window.addEventListener('wheel', unlock, { passive: true });
+        window.addEventListener('touchstart', unlock, { passive: true });
+        window.addEventListener('keydown', unlock);
         return () => {
             window.cancelAnimationFrame(frame);
-            window.removeEventListener('scroll', onScroll);
-            window.removeEventListener('resize', onScroll);
+            window.clearTimeout(unlockTimer.current);
+            window.removeEventListener('scroll', schedule);
+            window.removeEventListener('resize', schedule);
+            window.removeEventListener('scrollend', unlock);
+            window.removeEventListener('wheel', unlock);
+            window.removeEventListener('touchstart', unlock);
+            window.removeEventListener('keydown', unlock);
         };
     }, [ids]);
 
     const select = useCallback((id: string) => {
         setActive(id);
-        // Long enough for a smooth scroll; the next scroll after it puts the marker where the page really is
-        lockedUntil.current = Date.now() + 800;
+        locked.current = true;
+        window.clearTimeout(unlockTimer.current);
+        unlockTimer.current = window.setTimeout(() => {
+            locked.current = false;
+        }, 1200);
     }, []);
 
     return { active, select };
