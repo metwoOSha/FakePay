@@ -1,0 +1,156 @@
+---
+title: "List payments"
+description: "Your project's payments, newest first, a page at a time."
+---
+
+<Columns>
+<Column>
+
+<Endpoint method="GET" path="/v1/payments" />
+
+## Headers
+
+<Param name="Authorization" type="string" required>`Bearer sk_test_…`, your project's secret key. [Authentication](/docs/api/authentication)</Param>
+
+## Query parameters
+
+<Param name="status" type="enum">Only payments in this status: `pending`, `succeeded`, `expired` or `refunded`.</Param>
+
+<Param name="orderReference" type="string">Only payments for this order reference. Handy to find every try for one order.</Param>
+
+<Param name="page" type="integer">Page number, from `1`. Default `1`.</Param>
+
+<Param name="limit" type="integer">Payments per page, from `1` to `100`. Default `20`.</Param>
+
+## Returns
+
+A [list object](/docs/api/pagination) whose `data` holds [payment objects](/docs/api/payments/object). An empty `data` when nothing matches.
+
+## Errors
+
+| Status | When |
+|---|---|
+| `400` | A query parameter is wrong, e.g. `limit=500` or an unknown `status`. |
+| `401` | The secret key is missing, wrong or rotated. |
+
+Every error has the same shape. [Errors](/docs/api/errors)
+
+</Column>
+<Column sticky>
+
+<CodeTabs>
+```bash tab="curl" title="cURL"
+curl "$FAKEPAY_URL/v1/payments?status=succeeded&limit=2" \
+  -H "Authorization: Bearer $FAKEPAY_KEY"
+```
+
+```javascript tab="node" title="Node.js"
+const res = await fetch(`${process.env.FAKEPAY_URL}/v1/payments?status=succeeded&limit=2`, {
+  headers: {
+    Authorization: `Bearer ${process.env.FAKEPAY_KEY}`,
+  },
+});
+const data = await res.json();
+```
+
+```python tab="python" title="Python"
+import os
+import requests
+
+res = requests.get(
+    f"{os.environ['FAKEPAY_URL']}/v1/payments?status=succeeded&limit=2",
+    headers={
+        "Authorization": f"Bearer {os.environ['FAKEPAY_KEY']}",
+    },
+)
+data = res.json()
+```
+
+```php tab="php" title="PHP"
+$client = new GuzzleHttp\Client(['base_uri' => getenv('FAKEPAY_URL')]);
+
+$res = $client->get('/v1/payments?status=succeeded&limit=2', [
+    'headers' => [
+        'Authorization' => 'Bearer ' . getenv('FAKEPAY_KEY'),
+    ],
+]);
+$data = json_decode($res->getBody(), true);
+```
+
+```go tab="go" title="Go"
+req, _ := http.NewRequest("GET", os.Getenv("FAKEPAY_URL")+"/v1/payments?status=succeeded&limit=2", nil)
+req.Header.Set("Authorization", "Bearer "+os.Getenv("FAKEPAY_KEY"))
+res, err := http.DefaultClient.Do(req)
+if err != nil {
+	log.Fatal(err)
+}
+defer res.Body.Close()
+```
+
+```java tab="java" title="Java"
+var request = HttpRequest.newBuilder(URI.create(System.getenv("FAKEPAY_URL") + "/v1/payments?status=succeeded&limit=2"))
+    .header("Authorization", "Bearer " + System.getenv("FAKEPAY_KEY"))
+    .GET()
+    .build();
+
+var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+```
+
+```csharp tab="csharp" title="C#"
+using var fakepay = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("FAKEPAY_URL")!) };
+fakepay.DefaultRequestHeaders.Authorization = new("Bearer", Environment.GetEnvironmentVariable("FAKEPAY_KEY"));
+
+var request = new HttpRequestMessage(HttpMethod.Get, "/v1/payments?status=succeeded&limit=2");
+var response = await fakepay.SendAsync(request);
+```
+
+```ruby tab="ruby" title="Ruby"
+require "net/http"
+require "json"
+
+uri = URI("#{ENV.fetch("FAKEPAY_URL")}/v1/payments?status=succeeded&limit=2")
+req = Net::HTTP::Get.new(uri)
+req["Authorization"] = "Bearer #{ENV.fetch("FAKEPAY_KEY")}"
+
+res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+data = JSON.parse(res.body)
+```
+</CodeTabs>
+
+```json title="Response" status="200 OK"
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+      "object": "payment",
+      "amount": 45000,
+      "currency": "UAH",
+      "status": "succeeded",
+      "orderReference": "5D3E0A9B",
+      "description": "Arrival, 2 tickets",
+      "metadata": {
+        "orderId": "3f2b8c1e"
+      },
+      "checkoutUrl": "https://fakepay-dev.vercel.app/checkout/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+      "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+      "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+      "card": {
+        "brand": "visa",
+        "last4": "4242"
+      },
+      "expiresAt": "2026-12-14T12:30:00.000Z",
+      "paidAt": "2026-12-14T12:03:41.118Z",
+      "refundedAt": null,
+      "createdAt": "2026-12-14T12:00:00.000Z"
+    }
+  ],
+  "page": 1,
+  "limit": 2,
+  "total": 1,
+  "hasMore": false
+}
+```
+
+</Column>
+</Columns>

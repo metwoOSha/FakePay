@@ -1,0 +1,75 @@
+---
+title: "The payment object"
+description: "A payment is one attempt to take money for one order. It is created by your server and paid by the buyer on the checkout page."
+---
+
+<Columns>
+<Column>
+
+## Attributes
+
+<Param name="id" type="string">Unique id, starts with `pay_`.</Param>
+
+<Param name="object" type="string">Always `"payment"`.</Param>
+
+<Param name="amount" type="integer">Amount in minor units: `45000` is 450.00.</Param>
+
+<Param name="currency" type="enum">`UAH`, `USD` or `EUR`.</Param>
+
+<Param name="status" type="enum">`pending`, `succeeded`, `expired` or `refunded`. [Payment statuses](/docs/payments/statuses)</Param>
+
+<Param name="orderReference" type="string">Your id for what is paid, as you sent it.</Param>
+
+<Param name="description" type="string | null">The text shown on the checkout page, or `null`.</Param>
+
+<Param name="metadata" type="object">Your own string values, as you sent them. `{}` if none.</Param>
+
+<Param name="checkoutUrl" type="string">The page where the buyer pays. Send the buyer here.</Param>
+
+<Param name="successUrl" type="string">Where the buyer goes after paying, as you sent it.</Param>
+
+<Param name="cancelUrl" type="string">Where the buyer goes from the Back link, as you sent it.</Param>
+
+<Param name="card" type="object | null">`{ brand, last4 }` of the card that paid; `brand` is `visa`, `mastercard` or `card`. `null` until paid. Full card numbers and CVCs are never stored.</Param>
+
+<Param name="expiresAt" type="ISO 8601 date">When the payment closes if nobody pays. After an [expire call](/docs/api/payments/expire), the moment it was closed.</Param>
+
+<Param name="paidAt" type="ISO 8601 date | null">When the buyer paid.</Param>
+
+<Param name="refundedAt" type="ISO 8601 date | null">When you refunded it.</Param>
+
+<Param name="createdAt" type="ISO 8601 date">When your server created it.</Param>
+
+</Column>
+<Column sticky>
+
+
+
+```json title="The payment object"
+{
+  "id": "pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+  "object": "payment",
+  "amount": 45000,
+  "currency": "UAH",
+  "status": "succeeded",
+  "orderReference": "5D3E0A9B",
+  "description": "Arrival, 2 tickets",
+  "metadata": {
+    "orderId": "3f2b8c1e"
+  },
+  "checkoutUrl": "https://fakepay-dev.vercel.app/checkout/pay_7Hq2xKfV9mNcQ4rT1sLw8bYd",
+  "successUrl": "https://myshop.dev/orders/3f2b8c1e?paid=1",
+  "cancelUrl": "https://myshop.dev/orders/3f2b8c1e",
+  "card": {
+    "brand": "visa",
+    "last4": "4242"
+  },
+  "expiresAt": "2026-12-14T12:30:00.000Z",
+  "paidAt": "2026-12-14T12:03:41.118Z",
+  "refundedAt": null,
+  "createdAt": "2026-12-14T12:00:00.000Z"
+}
+```
+
+</Column>
+</Columns>
