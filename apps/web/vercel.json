@@ -4,9 +4,6 @@
     "rewrites": [
         { "source": "/api/:path*", "destination": "https://fakepay-api.onrender.com/api/:path*" },
         { "source": "/v1/:path*", "destination": "https://fakepay-api.onrender.com/v1/:path*" },
-        { "source": "/api-reference", "destination": "https://fakepay-api.onrender.com/api-reference" },
-        { "source": "/api-reference/:path*", "destination": "https://fakepay-api.onrender.com/api-reference/:path*" },
-        { "source": "/api-reference-json", "destination": "https://fakepay-api.onrender.com/api-reference-json" },
         { "source": "/(.*)", "destination": "/index.html" }
     ],
     "headers": [

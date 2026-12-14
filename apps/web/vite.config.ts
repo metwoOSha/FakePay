@@ -12,6 +12,6 @@ export default defineConfig({
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: {
         port: 5173,
-        proxy: { '/api': API, '/v1': API, '/admin': API, '/api-reference': API },
+        proxy: { '/api': API, '/v1': API, '/admin': API },
     },
 });
