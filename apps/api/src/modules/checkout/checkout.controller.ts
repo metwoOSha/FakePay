@@ -11,14 +11,12 @@ import {
     UnprocessableEntityException,
     UseGuards,
 } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
 import { SameOriginGuard } from '../../common/guards/same-origin.guard.js';
 import { toCheckoutJson } from './checkout.presenter.js';
 import { CheckoutService } from './checkout.service.js';
 import { PayDto } from './dto/pay.dto.js';
 
 /** For the checkout page buyers open from checkoutUrl. Anyone with the payment id can pay it, like a link to a bill. */
-@ApiExcludeController()
 @UseGuards(SameOriginGuard)
 @Controller('api/checkout')
 export class CheckoutController {

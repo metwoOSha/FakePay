@@ -1,5 +1,4 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
 import type { Project, User } from '../../generated/prisma/client.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { SameOriginGuard } from '../../common/guards/same-origin.guard.js';
@@ -10,7 +9,6 @@ import { ProjectAccessGuard } from './project-access.guard.js';
 import { ProjectsService } from './projects.service.js';
 
 /** The logged-in user's projects, for the dashboard */
-@ApiExcludeController()
 @UseGuards(SameOriginGuard, SessionGuard)
 @Controller('api/projects')
 export class ProjectsController {

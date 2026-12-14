@@ -1,5 +1,4 @@
 import { Controller, Get, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiExcludeController } from '@nestjs/swagger';
 import type { Project } from '../../generated/prisma/client.js';
 import { SameOriginGuard } from '../../common/guards/same-origin.guard.js';
 import { SessionGuard } from '../../common/guards/session.guard.js';
@@ -11,7 +10,6 @@ import { CurrentProject } from '../projects/current-project.decorator.js';
 import { ProjectAccessGuard } from '../projects/project-access.guard.js';
 
 /** Payments and webhooks of one project, for its owner in the dashboard */
-@ApiExcludeController()
 @UseGuards(SameOriginGuard, SessionGuard, ProjectAccessGuard)
 @Controller('api/projects/:projectId')
 export class DashboardController {

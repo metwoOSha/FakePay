@@ -60,7 +60,7 @@ Random values: `node -e "console.log(require('crypto').randomBytes(32).toString(
 
 | Where | What |
 |---|---|
-| `/api-reference` | API reference for your server (Swagger) |
+| `/docs` | Docs: guides and the API reference for your server |
 | `/v1/*` | API for your server, with the secret key |
 | `/api/*` | API for FakePay's own web app: accounts, dashboard, checkout. Session cookie, same site only |
 | `/admin/*` | Admin API, with `ADMIN_TOKEN` |
