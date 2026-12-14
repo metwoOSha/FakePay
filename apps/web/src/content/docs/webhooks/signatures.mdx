@@ -1,0 +1,227 @@
+---
+title: "Verify webhook signatures"
+description: "Anyone who knows your webhook URL can send it a request. The signature proves a webhook came from FakePay and wasn't changed on the way."
+---
+
+
+## What FakePay sends
+
+Every webhook is a `POST` with a JSON body and these headers:
+
+| Header | Example |
+|---|---|
+| `FakePay-Signature` | `t=1797201600,v1=5257a869e7ec…` |
+| `FakePay-Event-Id` | `evt_Qm3Lw8sTn2VdK5pX9cRf1gHj` |
+
+`t` is when FakePay signed it, in Unix seconds. `v1` is HMAC-SHA256 of `"<t>.<raw body>"` with your project's webhook secret, `whsec_…`, in hex. The secret is in the project's **Settings**.
+
+<Step n={1} of={3} />
+
+## Read the raw body
+
+Check the bytes FakePay sent, before any JSON parser touches them: JSON written back out by your framework can differ by a space, and the signature won't match.
+
+<CodeTabs group="framework" label="Framework">
+```javascript tab="express" title="Express" file="server.js"
+app.post('/webhooks/fakepay', express.raw({ type: 'application/json' }), async (req, res) => {
+  const signature = req.get('FakePay-Signature') ?? '';
+  if (!verifyFakePaySignature(req.body.toString(), signature, process.env.FAKEPAY_WEBHOOK_SECRET)) {
+    return res.status(400).send('Bad signature');
+  }
+
+  const event = JSON.parse(req.body);
+  await handleEvent(event);
+  res.sendStatus(200);
+});
+```
+
+```typescript tab="nest" title="NestJS" file="webhooks.controller.ts"
+// main.ts: NestFactory.create(AppModule, { rawBody: true })
+
+@Post('webhooks/fakepay')
+@HttpCode(200)
+async receive(@Req() req: RawBodyRequest<Request>, @Headers('fakepay-signature') signature = '') {
+  const raw = req.rawBody!.toString();
+  if (!verifyFakePaySignature(raw, signature, this.webhookSecret)) {
+    throw new BadRequestException('Bad signature');
+  }
+  await this.payments.handleEvent(JSON.parse(raw));
+}
+```
+
+```typescript tab="next" title="Next.js" file="app/api/webhooks/fakepay/route.ts"
+export async function POST(req: Request) {
+  const raw = await req.text();
+  const signature = req.headers.get('fakepay-signature') ?? '';
+  if (!verifyFakePaySignature(raw, signature, process.env.FAKEPAY_WEBHOOK_SECRET!)) {
+    return new Response('Bad signature', { status: 400 });
+  }
+
+  await handleEvent(JSON.parse(raw));
+  return new Response(null, { status: 200 });
+}
+```
+
+```python tab="fastapi" title="FastAPI" file="main.py"
+@app.post("/webhooks/fakepay")
+async def fakepay_webhook(request: Request):
+    raw = await request.body()
+    signature = request.headers.get("fakepay-signature", "")
+    if not verify_fakepay_signature(raw, signature, settings.fakepay_webhook_secret):
+        raise HTTPException(status_code=400, detail="Bad signature")
+
+    await handle_event(json.loads(raw))
+    return Response(status_code=200)
+```
+
+```php tab="laravel" title="Laravel" file="routes/api.php"
+Route::post('/webhooks/fakepay', function (Request $request) {
+    $raw = $request->getContent();
+    $signature = $request->header('FakePay-Signature', '');
+    if (! verifyFakePaySignature($raw, $signature, config('services.fakepay.webhook_secret'))) {
+        abort(400, 'Bad signature');
+    }
+
+    handleEvent(json_decode($raw, true));
+    return response()->noContent(200);
+});
+```
+</CodeTabs>
+
+<Callout type="warn">
+**Laravel and Django** check a CSRF token on every POST. Leave the webhook route out of that check, or FakePay gets `419` or `403` and keeps retrying.
+</Callout>
+
+<Step n={2} of={3} />
+
+## Check the signature
+
+Split the header, refuse a timestamp more than five minutes away, compute the HMAC yourself and compare it in constant time.
+
+<CodeTabs>
+```javascript tab="node" title="Node.js"
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export function verifyFakePaySignature(rawBody, header, secret, tolerance = 300) {
+  const parts = Object.fromEntries(header.split(',').map((p) => p.split('=')));
+  const timestamp = Number(parts.t);
+  if (!Number.isInteger(timestamp) || !parts.v1) return false;
+  if (Math.abs(Date.now() / 1000 - timestamp) > tolerance) return false;
+
+  const expected = createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest();
+  const received = Buffer.from(parts.v1, 'hex');
+  return expected.length === received.length && timingSafeEqual(expected, received);
+}
+```
+
+```python tab="python" title="Python"
+import hashlib, hmac, time
+
+def verify_fakepay_signature(raw_body: bytes, header: str, secret: str, tolerance: int = 300) -> bool:
+    parts = dict(p.split("=", 1) for p in header.split(",") if "=" in p)
+    try:
+        timestamp = int(parts["t"])
+    except (KeyError, ValueError):
+        return False
+    if abs(time.time() - timestamp) > tolerance:
+        return False
+
+    signed = f"{timestamp}.".encode() + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, parts.get("v1", ""))
+```
+
+```php tab="php" title="PHP"
+function verifyFakePaySignature(string $rawBody, string $header, string $secret, int $tolerance = 300): bool
+{
+    parse_str(str_replace(',', '&', $header), $parts);
+    $timestamp = (int) ($parts['t'] ?? 0);
+    if ($timestamp === 0 || abs(time() - $timestamp) > $tolerance) {
+        return false;
+    }
+
+    $expected = hash_hmac('sha256', "{$timestamp}.{$rawBody}", $secret);
+    return hash_equals($expected, $parts['v1'] ?? '');
+}
+```
+
+```go tab="go" title="Go"
+func VerifyFakePaySignature(rawBody []byte, header, secret string) bool {
+	parts := map[string]string{}
+	for _, p := range strings.Split(header, ",") {
+		if k, v, ok := strings.Cut(p, "="); ok {
+			parts[k] = v
+		}
+	}
+	ts, err := strconv.ParseInt(parts["t"], 10, 64)
+	if err != nil || math.Abs(float64(time.Now().Unix()-ts)) > 300 {
+		return false
+	}
+
+	mac := hmac.New(sha256.New, []byte(secret))
+	fmt.Fprintf(mac, "%d.%s", ts, rawBody)
+	expected := hex.EncodeToString(mac.Sum(nil))
+	return hmac.Equal([]byte(expected), []byte(parts["v1"]))
+}
+```
+
+```java tab="java" title="Java"
+static boolean verifyFakePaySignature(String rawBody, String header, String secret) throws Exception {
+    Map<String, String> parts = Arrays.stream(header.split(","))
+        .map(p -> p.split("=", 2)).filter(p -> p.length == 2)
+        .collect(Collectors.toMap(p -> p[0], p -> p[1]));
+    long timestamp = Long.parseLong(parts.getOrDefault("t", "0"));
+    if (Math.abs(Instant.now().getEpochSecond() - timestamp) > 300) return false;
+
+    Mac mac = Mac.getInstance("HmacSHA256");
+    mac.init(new SecretKeySpec(secret.getBytes(UTF_8), "HmacSHA256"));
+    String expected = HexFormat.of().formatHex(mac.doFinal((timestamp + "." + rawBody).getBytes(UTF_8)));
+    return MessageDigest.isEqual(expected.getBytes(UTF_8), parts.getOrDefault("v1", "").getBytes(UTF_8));
+}
+```
+
+```csharp tab="csharp" title="C#"
+static bool VerifyFakePaySignature(string rawBody, string header, string secret)
+{
+    var parts = header.Split(',').Select(p => p.Split('=', 2)).Where(p => p.Length == 2)
+        .ToDictionary(p => p[0], p => p[1]);
+    if (!long.TryParse(parts.GetValueOrDefault("t"), out var timestamp)) return false;
+    if (Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - timestamp) > 300) return false;
+
+    using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+    var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes($"{timestamp}.{rawBody}"));
+    var expected = Convert.ToHexString(hash).ToLowerInvariant();
+    return CryptographicOperations.FixedTimeEquals(
+        Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(parts.GetValueOrDefault("v1", "")));
+}
+```
+
+```ruby tab="ruby" title="Ruby"
+require "openssl"
+
+def verify_fakepay_signature(raw_body, header, secret, tolerance: 300)
+  parts = header.split(",").filter_map { |p| p.split("=", 2) if p.include?("=") }.to_h
+  timestamp = parts["t"].to_i
+  return false if timestamp.zero? || (Time.now.to_i - timestamp).abs > tolerance
+
+  expected = OpenSSL::HMAC.hexdigest("SHA256", secret, "#{timestamp}.#{raw_body}")
+  OpenSSL.secure_compare(expected, parts["v1"].to_s)
+end
+```
+</CodeTabs>
+
+<Callout>
+**Why five minutes?** Someone who catches one webhook could send it again later. With the time check, an old copy is refused even though its signature is real. Keep your server's clock in sync.
+</Callout>
+
+<Step n={3} of={3} />
+
+## Handle each event once
+
+- FakePay retries until you answer `2xx`, so the same event can come twice. Save `FakePay-Event-Id` and skip ids you already handled.
+- Events can arrive out of order. Act on `data.payment.status`, not only on the event type.
+- Answer within 10 seconds. Do slow work, such as sending tickets, after you answer.
+
+## Test it
+
+On the **Webhooks** page press **Send test webhook**, or call [`POST /v1/webhooks/test`](/docs/api/webhooks/test). A `webhook.test` event comes signed like any other. If your endpoint answers `400`, compare the secret in your `.env` with the one in **Settings**.

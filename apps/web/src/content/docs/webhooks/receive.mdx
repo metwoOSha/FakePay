@@ -1,0 +1,216 @@
+---
+title: "Receive webhooks"
+description: "FakePay tells your server about every payment change with a signed POST. Set up an endpoint, handle the events, answer 2xx."
+---
+
+
+<Step n={1} of={3} />
+
+## Make an endpoint
+
+Add a `POST` route to your server, such as `/webhooks/fakepay`. It must be reachable from the internet over `http` or `https`; FakePay refuses `localhost` and private addresses. For local work, use a [tunnel](/docs/webhooks/localhost).
+
+Read the body as raw text, [check the signature](/docs/webhooks/signatures), then parse the JSON:
+
+<CodeTabs group="framework" label="Framework">
+```javascript tab="express" title="Express" file="server.js"
+app.post('/webhooks/fakepay', express.raw({ type: 'application/json' }), async (req, res) => {
+  const signature = req.get('FakePay-Signature') ?? '';
+  if (!verifyFakePaySignature(req.body.toString(), signature, process.env.FAKEPAY_WEBHOOK_SECRET)) {
+    return res.status(400).send('Bad signature');
+  }
+
+  const event = JSON.parse(req.body);
+  await handleEvent(event);
+  res.sendStatus(200);
+});
+```
+
+```typescript tab="nest" title="NestJS" file="webhooks.controller.ts"
+// main.ts: NestFactory.create(AppModule, { rawBody: true })
+
+@Post('webhooks/fakepay')
+@HttpCode(200)
+async receive(@Req() req: RawBodyRequest<Request>, @Headers('fakepay-signature') signature = '') {
+  const raw = req.rawBody!.toString();
+  if (!verifyFakePaySignature(raw, signature, this.webhookSecret)) {
+    throw new BadRequestException('Bad signature');
+  }
+  await this.payments.handleEvent(JSON.parse(raw));
+}
+```
+
+```typescript tab="next" title="Next.js" file="app/api/webhooks/fakepay/route.ts"
+export async function POST(req: Request) {
+  const raw = await req.text();
+  const signature = req.headers.get('fakepay-signature') ?? '';
+  if (!verifyFakePaySignature(raw, signature, process.env.FAKEPAY_WEBHOOK_SECRET!)) {
+    return new Response('Bad signature', { status: 400 });
+  }
+
+  await handleEvent(JSON.parse(raw));
+  return new Response(null, { status: 200 });
+}
+```
+
+```python tab="fastapi" title="FastAPI" file="main.py"
+@app.post("/webhooks/fakepay")
+async def fakepay_webhook(request: Request):
+    raw = await request.body()
+    signature = request.headers.get("fakepay-signature", "")
+    if not verify_fakepay_signature(raw, signature, settings.fakepay_webhook_secret):
+        raise HTTPException(status_code=400, detail="Bad signature")
+
+    await handle_event(json.loads(raw))
+    return Response(status_code=200)
+```
+
+```php tab="laravel" title="Laravel" file="routes/api.php"
+Route::post('/webhooks/fakepay', function (Request $request) {
+    $raw = $request->getContent();
+    $signature = $request->header('FakePay-Signature', '');
+    if (! verifyFakePaySignature($raw, $signature, config('services.fakepay.webhook_secret'))) {
+        abort(400, 'Bad signature');
+    }
+
+    handleEvent(json_decode($raw, true));
+    return response()->noContent(200);
+});
+```
+</CodeTabs>
+
+<Step n={2} of={3} />
+
+## Handle the events
+
+Look at `type`, find the order by `orderReference` or by an id in `metadata`, and update it. Remember which event ids you handled: the same event can come twice.
+
+<CodeTabs>
+```javascript tab="node" title="Node.js"
+export async function handleEvent(event) {
+  if (await processedEvents.has(event.id)) return;
+
+  if (event.type === 'payment.succeeded') await orders.markPaid(event.data.payment.orderReference);
+  if (event.type === 'payment.expired') await orders.release(event.data.payment.orderReference);
+  if (event.type === 'payment.refunded') await orders.markRefunded(event.data.payment.orderReference);
+
+  await processedEvents.add(event.id);
+}
+```
+
+```python tab="python" title="Python"
+def handle_event(event: dict) -> None:
+    if processed_events.has(event["id"]):
+        return
+
+    payment = event.get("data", {}).get("payment")
+    if event["type"] == "payment.succeeded":
+        orders.mark_paid(payment["orderReference"])
+    elif event["type"] == "payment.expired":
+        orders.release(payment["orderReference"])
+    elif event["type"] == "payment.refunded":
+        orders.mark_refunded(payment["orderReference"])
+
+    processed_events.add(event["id"])
+```
+
+```php tab="php" title="PHP"
+function handleEvent(array $event): void
+{
+    if (ProcessedEvent::where('id', $event['id'])->exists()) {
+        return;
+    }
+
+    $reference = $event['data']['payment']['orderReference'] ?? null;
+    match ($event['type']) {
+        'payment.succeeded' => Order::markPaid($reference),
+        'payment.expired' => Order::release($reference),
+        'payment.refunded' => Order::markRefunded($reference),
+        default => null,
+    };
+
+    ProcessedEvent::create(['id' => $event['id']]);
+}
+```
+
+```go tab="go" title="Go"
+func HandleEvent(event Event) error {
+	if processed.Has(event.ID) {
+		return nil
+	}
+
+	switch event.Type {
+	case "payment.succeeded":
+		orders.MarkPaid(event.Data.Payment.OrderReference)
+	case "payment.expired":
+		orders.Release(event.Data.Payment.OrderReference)
+	case "payment.refunded":
+		orders.MarkRefunded(event.Data.Payment.OrderReference)
+	}
+	return processed.Add(event.ID)
+}
+```
+
+```java tab="java" title="Java"
+void handleEvent(JsonNode event) {
+    String id = event.get("id").asText();
+    if (processedEvents.existsById(id)) return;
+
+    String reference = event.path("data").path("payment").path("orderReference").asText();
+    switch (event.get("type").asText()) {
+        case "payment.succeeded" -> orders.markPaid(reference);
+        case "payment.expired" -> orders.release(reference);
+        case "payment.refunded" -> orders.markRefunded(reference);
+        default -> { }
+    }
+    processedEvents.save(new ProcessedEvent(id));
+}
+```
+
+```csharp tab="csharp" title="C#"
+async Task HandleEvent(JsonElement evt)
+{
+    var id = evt.GetProperty("id").GetString()!;
+    if (await processedEvents.HasAsync(id)) return;
+
+    var type = evt.GetProperty("type").GetString();
+    if (type?.StartsWith("payment.") == true)
+    {
+        var reference = evt.GetProperty("data").GetProperty("payment").GetProperty("orderReference").GetString()!;
+        if (type == "payment.succeeded") await orders.MarkPaid(reference);
+        if (type == "payment.expired") await orders.Release(reference);
+        if (type == "payment.refunded") await orders.MarkRefunded(reference);
+    }
+    await processedEvents.AddAsync(id);
+}
+```
+
+```ruby tab="ruby" title="Ruby"
+def handle_event(event)
+  return if ProcessedEvent.exists?(event["id"])
+
+  reference = event.dig("data", "payment", "orderReference")
+  case event["type"]
+  when "payment.succeeded" then Order.mark_paid(reference)
+  when "payment.expired" then Order.release(reference)
+  when "payment.refunded" then Order.mark_refunded(reference)
+  end
+
+  ProcessedEvent.create!(id: event["id"])
+end
+```
+</CodeTabs>
+
+<Step n={3} of={3} />
+
+## Set the webhook URL
+
+In the dashboard, open the project's **Settings** and paste the endpoint's URL. Or set it from your server with [Update the project](/docs/api/project/update). `null` turns webhooks off.
+
+Press **Send test webhook** on the **Webhooks** page to check that everything works: the event should turn **Delivered**.
+
+## Answer fast
+
+- Answer any `2xx` once the event is saved. FakePay waits 10 seconds, then counts the try as failed.
+- Do slow work after answering: sending emails, generating tickets.
+- Answer `400` for a bad signature. Never answer `2xx` to a webhook you didn't check.
