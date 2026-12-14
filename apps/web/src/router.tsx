@@ -54,6 +54,7 @@ export const router = createBrowserRouter([
         path: '/docs',
         lazy: page(() => import('@/base/site/Docs/DocsLayout')),
         children: [
+            { index: true, lazy: page(() => import('@/base/site/Docs/DocsHome')) },
             {
                 path: '*',
                 lazy: async () => {
